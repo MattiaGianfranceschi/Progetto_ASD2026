@@ -21,6 +21,9 @@ Il modulo deve restituire in output vettori dinamici contenenti i cammini AS pre
 * Libreria `libbz2`.
 * Librerie `string` e `sstream` per il parsing.
 
+### 1.4 Interazioni con gli altri moduli:
+L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) come input.
+
 ## 2. Modulo di gestione del grafo (ASGraph)
 
 Costruisce il grafo pesato a partire dai cammini, calcola i dati riguardanti la struttura del grafo.
@@ -36,6 +39,9 @@ Il modulo dovrà restituire in output un Grafo, con interfaccia interrogabile da
 * Lista di adiacenza per la costruzione del grafo.
 * Struct per associare destinazione e frequenza (peso) dell'arco.
 * Ricerca *BFS* per l'individuazione della componente connessa massimale.
+
+### 2.4 Interazione con gli altri moduli:
+Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve fornire le informazioni strutturali del grafo a **General**. Inoltre deve fornire l'accesso a tutte le informazione del grafo al modulo **Solver**.
 
 ## 3. Modulo di risoluzione (Solver)
 
@@ -55,6 +61,9 @@ Il modulo dovrà restituire in output:
 * Coda di priorità per la ricerca con *Dijkstra*.
 * Vettori dinamici per la memorizzazione delle distanze *minimax*, dei contatori dei cammini e dei padri (per memorizzare la strada percorsa).
 
+### 3.4 Interazione con gli altri moduli:
+Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e ricavare tutte le informazioni relative ad esso. Inoltre deve interagire con **General**, al quale dovrà fornire l'output.
+
 ## 4. Modulo di analisi (General)
 
 Si occupa di coordinare i moduli, raccogliere dati e tempistiche e di fornire all'utente l'interfaccia finale.
@@ -69,3 +78,6 @@ Il modulo dovrà restituire in output un'interfaccia interrogabile dall'utente (
 
 ### 4.3 Strutture dati, librerie e algoritmi necessari:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
+
+### 4.4 Interazione con gli altri moduli:
+Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggetti di **DataLoader**, **ASGraph** e **Solver**, passando gli input e output tra di loro e interrogando i metodi const in sola lettura di ogni modulo per recuperare i dati e impacchettarli nei report finali.

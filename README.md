@@ -1,2 +1,1 @@
-# Progetto_ASD2026
-Progetto Algoritmi e Strutture dei Dati AA2025/2026
+# Progetto ASD 2026: Algoritmi per Grafi di Autonomous Systems

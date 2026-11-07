@@ -16,6 +16,11 @@ Il modulo deve ricevere in input file `.bz2` contenenti dataset dei path di AS.
 ### 1.2 Output:
 Il modulo deve restituire in output vettori dinamici contenenti i cammini AS presenti nel file in input.
 
+### 1.3 Strutture dati, librerie e algoritmi necessari:
+* Vettori dinamici.
+* Libreria `libbz2`.
+* Librerie `string` e `sstream` per il parsing.
+
 ## 2. Modulo di gestione del grafo (ASGraph)
 
 Costruisce il grafo pesato a partire dai cammini, calcola i dati riguardanti la struttura del grafo.
@@ -25,6 +30,12 @@ Il modulo deve ricevere in input vettori dinamici di ASN forniti da **DataLoader
 
 ### 2.2 Output:
 Il modulo dovrà restituire in output un Grafo, con interfaccia interrogabile dagli altri moduli e che contiente tutte le informazioni definite di seguito.
+
+### 2.3 Strutture dati, librerie e algoritmi necessari:
+* Tabella hash per la mappatura degli ASN.
+* Lista di adiacenza per la costruzione del grafo.
+* Struct per associare destinazione e frequenza (peso) dell'arco.
+* Ricerca *BFS* per l'individuazione della componente connessa massimale.
 
 ## 3. Modulo di risoluzione (Solver)
 
@@ -39,14 +50,22 @@ Il modulo dovrà restituire in output:
 * Numero dei cammini *minimax* ottimali.
 * La sequenza effettiva dei nodi di uno dei cammini ottimali.
 
+### 3.3 Strutture dati, librerie e algoritmi necessari:
+* Utilizzo dell'algoritmo di *Dijkstra* modificato: durante la ricerca i pesi degli archi non andranno sommati come nel caso classico, ma andrà conservato solo il massimo peso degli archi attraversati.
+* Coda di priorità per la ricerca con *Dijkstra*.
+* Vettori dinamici per la memorizzazione delle distanze *minimax*, dei contatori dei cammini e dei padri (per memorizzare la strada percorsa).
+
 ## 4. Modulo di analisi (General)
 
 Si occupa di coordinare i moduli, raccogliere dati e tempistiche e di fornire all'utente l'interfaccia finale.
 
-### 4.2 Input:
+### 4.1 Input:
 Il modulo deve ricevere in input:
 * uno o potenzialmente più file `.bz2` dei path AS.
 * una o potenzialmente più coppie di ASN dei nodi su cui svolgere l'analisi.
 
-### 4.3 Output:
+### 4.2 Output:
 Il modulo dovrà restituire in output un'interfaccia interrogabile dall'utente (definita in seguito).
+
+### 4.3 Strutture dati, librerie e algoritmi necessari:
+* Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.

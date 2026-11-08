@@ -65,7 +65,13 @@ Il modulo deve:
 * Struct per associare destinazione e frequenza (peso) dell'arco.
 * Ricerca *BFS* per l'individuazione della componente connessa massimale.
 
-### 2.5 Interazione con gli altri moduli:
+### 2.5 Complessità attesa:
+Il tempo richiesto per la costruzione del grafo dovrebbe essere lineare rispetto alla dimensione dei vettori di input. Il tempo richiesto per la ricerca della componente connessa massimale dovrebbe essere $O(V+E)$, dove $V$ è il numero di nodi ed $E$ il numero di archi del grafo. 
+
+### 2.6 Casi limite:
+Il modulo deve gestire i casi limite come: input non accettabili, input vuoto, input vettore singolo (nodo senza archi), frequenza degli archi troppo elevata (*overflow*, usare interi a 64 bit).Nel caso di componenti connesse massimali non uniche selezionare la componente connessa la cui somma dei pesi degli archi è maggiore ed a ulteriore parità di nodi e di somma dei pesi, si seleziona la componente che contiene il nodo con l'ASN originale numericamente più basso.
+
+### 2.7 Interazione con gli altri moduli:
 Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve fornire le informazioni strutturali del grafo a **General**. Inoltre deve fornire l'accesso a tutte le informazione del grafo al modulo **Solver**.
 
 ## 3. Modulo di risoluzione (Solver)

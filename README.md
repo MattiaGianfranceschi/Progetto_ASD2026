@@ -16,12 +16,23 @@ Il modulo deve ricevere in input file `.bz2` contenenti dataset dei path di AS.
 ### 1.2 Output:
 Il modulo deve restituire in output vettori dinamici contenenti i cammini AS presenti nel file in input.
 
-### 1.3 Strutture dati, librerie e algoritmi necessari:
+### 1.3 Funzionalità richieste:
+Il modulo deve:
+* Decomprimere i file `.bz2` in input.
+* Compiere il parsing delle stringhe di testo, individuando prima il blocco dei cammini AS e poi utilizzando la punteggiatura per isolare ciascun ASN (Autonomous System Number). Se una riga è dunque della forma: \
+`routeviews/routeviews|5 1849|702|701|3479 141.165.0.0/16 i 158.43.133.48` \
+sarà necessario isolare prima il blocco `1849|702|701|3479` e poi utilizzare `|` per separare ciascun ASN.
+* Eliminare eventuali *self-loop*, ovvero ripetizioni consecutive dello stesso ASN.
+* Inserire gli ASN in vettori dinamici che rappresenteranno l'output del modulo.
+
+Ciascuna di queste operazioni dovrà essere svolta riga per riga per evitare problemi di memoria, dunque il flow di lavoro sarà: decompressione di una riga, parsing, inserimento in vettore dinamico, restituzione del vettore al modulo successivo, ripetere da capo.
+
+### 1.4 Strutture dati, librerie e algoritmi necessari:
 * Vettori dinamici.
 * Libreria `libbz2`.
 * Librerie `string` e `sstream` per il parsing.
 
-### 1.4 Interazioni con gli altri moduli:
+### 1.5 Interazioni con gli altri moduli:
 L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) come input.
 
 ## 2. Modulo di gestione del grafo (ASGraph)

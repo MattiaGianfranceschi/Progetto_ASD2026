@@ -32,7 +32,13 @@ Ciascuna di queste operazioni dovrà essere svolta riga per riga per evitare pro
 * Libreria `libbz2`.
 * Librerie `string` e `sstream` per il parsing.
 
-### 1.5 Interazioni con gli altri moduli:
+### 1.5 Complessità attesa:
+Il tempo richiesto dovrebbe essere lineare rispetto alla dimensione del file di input.
+
+### 1.6 Casi limite:
+Il modulo deve restituire errore se il file in input è vuoto, o se non è presente al suo interno alcun cammino AS.
+
+### 1.7 Interazioni con gli altri moduli:
 L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) come input.
 
 ## 2. Modulo di gestione del grafo (ASGraph)

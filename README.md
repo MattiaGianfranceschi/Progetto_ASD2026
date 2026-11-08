@@ -110,16 +110,34 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 
 Si occupa di coordinare i moduli, raccogliere dati e tempistiche e di fornire all'utente l'interfaccia finale.
 
-### 4.1 Input:
+### 4.1 Compiti principali del modulo
+
+* Coordinare il flusso di esecuzione (parsing, cotruzione del grafo, ricerca e conteggio cammini minimax,...).
+* Raccogliere i dati strutturali della rete (numero di nodi, numero di archi, distribuzione della frequenza degli archi).
+* Misurare la tempistica di esecuzione (totale e dei vari step).
+* Raccogliere per ogni query i dati: costo del cammino *minimax* e numero di percorsi ottimi individuati.
+
+### 4.2 Input:
 Il modulo deve ricevere in input:
 * uno o potenzialmente più file `.bz2` dei path AS.
 * una o potenzialmente più coppie di ASN dei nodi su cui svolgere l'analisi.
 
-### 4.2 Output:
+### 4.3 Output:
 Il modulo dovrà restituire in output un'interfaccia interrogabile dall'utente (definita in seguito).
 
-### 4.3 Strutture dati, librerie e algoritmi necessari:
+### 4.4 Funzionalità richieste:
+Il modulo deve:
+* Gestire l'input: sarà necessario controllare se l'utente ha avviato il programma fornendo un file (ad esempio digitando nel terminale `./ASGraph_Solver dataset.bz2`). Se l'utente lancia il programma "a vuoto" (solo `./ASGraph_Solver`), **General** dovrà rilevare l'assenza del parametro e attivare la modalità interattiva, stampando a schermo una richiesta come: "`Nessun dataset rilevato. Inserisci il percorso del file .bz2: `", richiedendo quindi all'utente di inserire un percorso file nel quale si trova il file `.bz2`.
+* Avviare **DataLoader** passandogli il file `.bz2`.
+* Avviare **ASGraph** passandogli l'output di **DataLoader**, vettore per vettore.
+* Una volta finito di costruire il grafo, avviare **Solver** passandogli i due ASN richiesti in input.
+* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, il peso del cammino minimax, numero dei cammini ottimali, sequenza di uno dei cammini ottimali).
+* Calcolare i tempi di esecuzione di ogni modulo e di tutto il processo.
+* Fornire i dati all'utente tramite l'interfaccia descritta nella sezione 4.3.
+* Gestire gli errori provenienti dagli altri moduli presentandoli all'utente.
+
+### 4.5 Strutture dati, librerie e algoritmi necessari:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
 
-### 4.4 Interazione con gli altri moduli:
+### 4.6 Interazione con gli altri moduli:
 Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggetti di **DataLoader**, **ASGraph** e **Solver**, passando gli input e output tra di loro e interrogando i metodi const in sola lettura di ogni modulo per recuperare i dati e impacchettarli nei report finali.

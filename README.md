@@ -87,12 +87,17 @@ Il modulo dovrà restituire in output:
 * Numero dei cammini *minimax* ottimali.
 * La sequenza effettiva dei nodi di uno dei cammini ottimali.
 
-### 3.3 Strutture dati, librerie e algoritmi necessari:
+### 3.3 Funzionalità richieste:
+Il modulo deve:
+* Trovare il cammino ottimale tra `ASNi` e `ASNj` dove il costo di un cammino è definito come il massimo peso tra i pesi degli archi attraversati dal cammino. Dunque vogliamo cercare il cammino tra `ASNi` e `ASNj` con il costo minore.
+* Contare il numero di cammini tra `ASNi` e `ASNj` che hanno tale costo (questo va fatto parallelamente alla ricerca del cammino ottimale).
+
+### 3.4 Strutture dati, librerie e algoritmi necessari:
 * Utilizzo dell'algoritmo di *Dijkstra* modificato: durante la ricerca i pesi degli archi non andranno sommati come nel caso classico, ma andrà conservato solo il massimo peso degli archi attraversati.
 * Coda di priorità per la ricerca con *Dijkstra*.
 * Vettori dinamici per la memorizzazione delle distanze *minimax*, dei contatori dei cammini e dei padri (per memorizzare la strada percorsa).
 
-### 3.4 Interazione con gli altri moduli:
+### 3.5 Interazione con gli altri moduli:
 Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e ricavare tutte le informazioni relative ad esso. Inoltre deve interagire con **General**, al quale dovrà fornire l'output.
 
 ## 4. Modulo di analisi (General)

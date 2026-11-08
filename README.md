@@ -51,13 +51,21 @@ Il modulo deve ricevere in input vettori dinamici di ASN forniti da **DataLoader
 ### 2.2 Output:
 Il modulo dovrà restituire in output un Grafo, con interfaccia interrogabile dagli altri moduli e che contiente tutte le informazioni definite di seguito.
 
-### 2.3 Strutture dati, librerie e algoritmi necessari:
+### 2.3 Funzionalità richieste:
+Il modulo deve:
+* Mappare gli ASN in input in interi consecutivi tramite tabelle hash per evitare sprechi di memoria.
+* Creare un grafo non orientato tramite liste di adiacenza, dove c'è un arco tra i nodi `ASNi` e `ASNj` se e solo se la sequenza `ASNi|ASNj` è presente nei path AS.
+* Assegnare un peso ad ogni arco presente nel grafo: l'arco `ASNi - ASNj` ha peso `x`, dove `x` è la frequenza dell'apparizione della sequenza `ASNi|ASNj` o `ASNj|ASNi` nei path AS.
+* Aggiornare in maniera dinamica il grafo, dunque ad ogni inserimento di nodi è necessario aggiornare la frequenza degli archi interessati.
+* Individuare la componente connessa massimale all'interno del grafo.
+
+### 2.4 Strutture dati, librerie e algoritmi necessari:
 * Tabella hash per la mappatura degli ASN.
 * Lista di adiacenza per la costruzione del grafo.
 * Struct per associare destinazione e frequenza (peso) dell'arco.
 * Ricerca *BFS* per l'individuazione della componente connessa massimale.
 
-### 2.4 Interazione con gli altri moduli:
+### 2.5 Interazione con gli altri moduli:
 Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve fornire le informazioni strutturali del grafo a **General**. Inoltre deve fornire l'accesso a tutte le informazione del grafo al modulo **Solver**.
 
 ## 3. Modulo di risoluzione (Solver)

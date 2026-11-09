@@ -1,0 +1,55 @@
+#ifndef ASGRAPH_H
+#define ASGRAPH_H
+
+#include "DataLoader.h"  // per i tipi ASN e ASPath
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+using NodeId = std::uint32_t; // Indice interno di un nodo. Gli ASN vengono rimappati in interi consecutivi da 0 a n-1, dove n è il numero di ASN
+
+using Weight = std::uint64_t; // Peso degli archi
+
+struct Edge { // Elemento della lista di adiacenza
+    NodeId to;
+    Weight weight;
+};
+
+struct Component { // Componente connessa
+    std::vector<NodeId> nodes;
+    std::size_t edgeCount = 0;
+    Weight totalWeight = 0;
+};
+
+class ASGraph {
+public:
+    ASGraph() = default;
+
+    bool addPath(const ASPath& path); // Inserisce un cammino nel grafo
+
+    std::size_t numNodes() const noexcept;
+    std::size_t numEdges() const noexcept;
+    std::size_t pathsAdded() const noexcept;
+    std::size_t pathsRejected() const noexcept;
+
+    const Component& largestComponent() const; // Componente connessa massimale
+    std::size_t largestComponentSize() const { return largestComponent().nodes.size(); }
+
+    bool inLargestComponent(NodeId id) const; // true se il nodo appartiene alla componente connessa massimale
+
+    bool findNode(ASN asn, NodeId& id) const;
+
+    ASN asnOf(NodeId id) const; // Indice interno --> ASN
+
+    const std::vector<Edge>& neighbors(NodeId id) const; // Vicini di id
+
+    std::size_t degree(NodeId id) const { return neighbors(id).size(); } // Num di archi su un nodo
+
+    bool edgeWeight(NodeId u, NodeId v, Weight& weight) const;
+
+private:
+    Component largest_;
+};
+
+#endif

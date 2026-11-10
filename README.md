@@ -41,6 +41,24 @@ Il modulo deve restituire errore se il file in input è vuoto, o se non è prese
 ### 1.7 Interazioni con gli altri moduli:
 L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) come input.
 
+## Appendice 1: Dettagli di implementazione di DataLoader
+
+### (a) Tipi di dato ed eccezioni
+
+- **ASN**: alias per un intero a 32 bit.
+- **ASPath**: alias per un vettore di ASN, verrà usato per conservare i cammini letti.
+- **DataLoaderError**: deriva da `std::runtime_error` e serve a segnalare file vuoto, mancante, corrotto o senza cammini.
+
+### (b) Interfaccia pubblica
+
+- Costruttore: `DataLoader(const std::string& filename,std::size_t pathBlock = 1,char asSeparator = '|');` dove `pathblock` è la posizione del blocco dove si trova il cammino (settato di default a 1), `asSeparator` è il carattere che separa gli ASN nel cammino.
+
+- `nextPath(ASPath& path)` scrive in 'path' il prossimo cammino; ritorna false a fine file.
+
+- `pathsRead`: numero di cammini restituiti finora.
+
+- `linesSkipped`: numero di righe saltate (non valide).
+
 ## 2. Modulo di gestione del grafo (ASGraph)
 
 Costruisce il grafo pesato a partire dai cammini, calcola i dati riguardanti la struttura del grafo.

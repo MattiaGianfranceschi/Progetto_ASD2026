@@ -40,6 +40,7 @@ private:
 
     bool fillBuffer();
     void closeBz() noexcept;
+    bool readLine(std::string& line);
 
     std::string filename_;
     std::size_t pathBlock_;

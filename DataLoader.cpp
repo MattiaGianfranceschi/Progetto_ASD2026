@@ -1,4 +1,5 @@
 #include "DataLoader.h"
+#include <cstring>
 
 namespace {
 
@@ -87,6 +88,37 @@ bool DataLoader::fillBuffer() {
         throw DataLoaderError(filename_ + ": " + bzMessage(err));
     }
     return false;
+}
+
+// Legge una riga (senza '\n' e senza eventuale '\r' finale).
+// Ritorna false a fine file.
+bool DataLoader::readLine(std::string& line) {
+    
+    line.clear();
+
+    while(true){
+        if(bufPos_ == bufLen_ && !fillBuffer()){
+            if(line.empty()) return false;
+            if(line.back() == '\r') line.pop_back();
+            return true
+        }
+    }
+
+    const char* start = buffer_.data() + bufPos_;
+    const std::size_t avail = bufLen_ - bufPos_;
+    const char* nl = static_cast<const char*>(std::memchr(start, '\n', avail));
+
+    if (nl) {
+        line.append(start, static_cast<std::size_t>(nl - start));
+        bufPos_ += static_cast<std::size_t>(nl - start) + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        return true;
+    }
+
+    // La riga continua nel blocco successivo.
+    line.append(start, avail);
+    bufPos_ = bufLen_;
+
 }
 
 bool DataLoader::nextPath(ASPath& path) {

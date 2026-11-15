@@ -77,7 +77,7 @@ L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) 
 
 - `fillBuffer`: decomprime il blocco successivo di dati in `buffer_`. Restituisce false quando non c'è più nulla da leggere.
 
-- `readLine`: prende in input una `string`, legge i caratteri dal `buffer_` e li passa alla stringa. Ritorna false a fine file. Ignora `\n` e `\r`
+- `readLine`: prende in input una `string`, legge i caratteri dal `buffer_` e li passa alla stringa. Ritorna false a fine file. Ignora `\n` e `\r`. La funzionalità principale di readLine è quella di ricostruire le linee del dataset: `fillBuffer` consegna blocchi da 64 KiB che non rispettano le righe, un blocco può finire a metà riga, o addirittura tra il `\r` e il `\n`. `readLine` ricostruisce le righe intere a partire dai blocchi.
 
 - `parseLine`: prende in input la stringa letta da `readLine` e un vettore di ASN (`ASPath`). Isola il blocco del cammino AS, lo spezza negli ASN e ne elimina le ripetizioni consecutive (1234 1234 5678 -> 1234 5678) e lo passa nel `ASPath`. Ritorna false se la riga non contiene un cammino valido.
 

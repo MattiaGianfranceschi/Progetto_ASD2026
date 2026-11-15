@@ -1,6 +1,8 @@
 #ifndef DATALOADER_H
 #define DATALOADER_H
 
+#include <bzlib.h>
+#include <cstdio>
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
@@ -23,6 +25,11 @@ public:
                         std::size_t pathBlock = 1,
                         char asSeparator = '|');
 
+    ~DataLoader();
+
+    DataLoader(const DataLoader&) = delete;
+    DataLoader& operator=(const DataLoader&) = delete;
+
     bool nextPath(ASPath& path);
 
     std::size_t pathsRead() const noexcept { return pathsRead_; }
@@ -30,9 +37,21 @@ public:
     std::size_t linesSkipped() const noexcept { return linesSkipped_; }
 
 private:
+
+    bool fillBuffer();
+    void closeBz() noexcept;
+
     std::string filename_;
     std::size_t pathBlock_;
     char asSeparator_;
+
+    std::FILE* file_ = nullptr;
+    BZFILE* bz_ = nullptr;
+    bool finished_ = false;
+
+    std::vector<char> buffer_;
+    std::size_t bufPos_ = 0;
+    std::size_t bufLen_ = 0;
 
     std::size_t pathsRead_ = 0;
     std::size_t linesSkipped_ = 0;

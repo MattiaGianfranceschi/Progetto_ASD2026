@@ -41,7 +41,7 @@ Il modulo deve restituire errore se il file in input è vuoto, o se non è prese
 ### 1.7 Interazioni con gli altri moduli:
 L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) come input.
 
-## Appendice 1: Dettagli di implementazione di DataLoader
+## Appendice 1: Dettagli di implementazione DataLoader
 
 ### (a) Tipi di dato ed eccezioni
 
@@ -58,6 +58,30 @@ L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) 
 - `pathsRead`: numero di cammini restituiti finora.
 
 - `linesSkipped`: numero di righe saltate (non valide).
+
+### (c) Stato Interno
+
+- `file_`: puntatore al file .bz2 da decomprimere.
+
+- `bz_`: puntatore alla struttura di stato interna gestita dalla libreria `libbz2` per la decompressione.
+
+- `finished_`: true quando finisce il file.
+
+- `buffer_`: blocco di memoria temporaneo che ospita i byte decompressi volta per volta.
+
+- `bufPos_`: indice di lettura dentro `buffer_`.
+
+- `bufLen_`: numero di byte effettivamente validi dentro `buffer_` (`buffer_` sarà settato ad una lunghezza di 64 KB, ma non sempre sarà riempito del tutto, per esempio a fine file).
+
+### (d) Funzioni interne
+
+- `fillBuffer`: decomprime il blocco successivo di dati in `buffer_`. Restituisce false quando non c'è più nulla da leggere.
+
+- `readLine`: prende in input una `string`, legge i caratteri dal `buffer_` e li passa alla stringa. Ritorna false a fine file. Ignora `\n` e `\r`
+
+- `parseLine`: prende in input la stringa letta da `readLine` e un vettore di ASN (`ASPath`). Isola il blocco del cammino AS, lo spezza negli ASN e ne elimina le ripetizioni consecutive (1234 1234 5678 -> 1234 5678) e lo passa nel `ASPath`. Ritorna false se la riga non contiene un cammino valido.
+
+- `nextPath`: coordina il flusso. Fintanto che `readLine` restituisce true, passa la stringa a `parseLine` e aumenta eventualmente i conteggi di `pathsRead_` e `linesSkipped_`.  
 
 ## 2. Modulo di gestione del grafo (ASGraph)
 

@@ -118,6 +118,50 @@ Il modulo deve gestire i casi limite come: input non accettabili, input vuoto, i
 ### 2.7 Interazione con gli altri moduli:
 Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve fornire le informazioni strutturali del grafo a **General**. Inoltre deve fornire l'accesso a tutte le informazione del grafo al modulo **Solver**.
 
+## Appendice 2: Dettagli di implementazione ASGraph
+
+### (a) Tipi di dato ed eccezioni
+
+- `NodeId`: è un `uint32_t`, usato per gli indici interni dei nodi, interi consecutivi da 0 a n-1.
+
+- `Weight`: è un `uint64_t`, usato per il peso (frequenza) degli archi nel grafo.
+
+- `Edge`: struttura di un elemento della lista di adiacenza. Ha una destinazione e una frequenza.
+
+- `Component`: struttura che rappresenta una componente connessa del grafo. Composta da un vettore di NodeId (gli ASN appartenenti alla component), `edgeCount` che conserva il numero di archi nella componente e `totalWeight` che tiene traccia del peso totale.
+
+### (b) Interfaccia pubblica
+
+- `addPath`: prende in input un ASPath fornito da DataLoader, aggiunge il path al grafo. Per ogni ASN crea il nodo (se non è già presente) e registra l'arco Edge (se ammissibile)
+
+- `numNodes`, `numEdges`, `pathsAdded`, `pathsRejected`: contatori rispettivamente di numero di nodi nel grafo, numero di archi nel grafo, paths aggiunte e paths rifiutate.
+
+- `largestComponent`: è una component, ed è la massimale secondo i criteri specificati.
+
+- `inLargestComponent`: prende in input un NodeId e restituisce true se l'ASN corrispondente si trova all'interno della componente massimale.
+
+- `findNode`: prende in input un ASN e un NodeID, cerca l'indice dell'ASN, ritorna false se l'ASN non e' nel grafo.
+
+- `asnOf`: prende in input un NodeId e resituisce l'ASN corrispondente.
+
+- `neighbors`: prende in input un NodeId, restituisce un vettore di Edge al cui interno si trovano tutti i vicini del NodeId all'interno del grafo.
+
+- `degree`: prende in input un NodeId, restituisce la lunghezza del vettore `neighbors` corrispondente.
+
+- `edgeWeight`: prende in input due NodeId u e v e restituisce il peso dell'arco u-v se esiste.
+
+### (c) Stato interno
+
+- `asnToId_`: tabella hash: da ASN a NodeId, si ha una corrispondenza biunivoca.
+
+- `idToAsn_`: dato un NodeId restituisce l'ASN corrispondente.
+
+- `adj_`: vettore di liste di adiacenza, una lista di Edge per ogni nodo.
+
+- `largest_`: la componente massimale.
+
+- `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in O(1) invece di scorrere la lista. Contiene `posInLow` , posizione in `adj_[estremo con indice minore]` e `posInHigh`, posizione in `adj_[estremo con indice maggiore]`
+
 ## 3. Modulo di risoluzione (Solver)
 
 Calcola il cammino minimax tra i nodi dati e il numero di cammini ottimali.

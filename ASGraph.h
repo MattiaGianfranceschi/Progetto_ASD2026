@@ -30,9 +30,9 @@ public:
     bool addPath(const ASPath& path); // Inserisce un cammino nel grafo
 
     std::size_t numNodes() const noexcept { return adj_.size(); };
-    std::size_t numEdges() const noexcept;
-    std::size_t pathsAdded() const noexcept;
-    std::size_t pathsRejected() const noexcept;
+    std::size_t numEdges() const noexcept { return numEdges_; };
+    std::size_t pathsAdded() const noexcept { return pathsAdded_; };
+    std::size_t pathsRejected() const noexcept { return pathsRejected_; };
 
     const Component& largestComponent() const; // Componente connessa massimale
     std::size_t largestComponentSize() const { return largestComponent().nodes.size(); }
@@ -50,11 +50,24 @@ public:
     bool edgeWeight(NodeId u, NodeId v, Weight& weight) const;
 
 private:
+
+    struct EdgeSlots {
+        std::uint32_t posInLow;
+        std::uint32_t posInHigh;
+    };
+
     NodeId getOrCreateNode(ASN asn);
+    void addEdgeOccurrence(NodeId u, NodeId v);
 
     std::unordered_map<ASN, NodeId> asnToId_;
     std::vector<ASN> idToAsn_;  
     std::vector<std::vector<Edge>> adj_;
+    std::unordered_map<std::uint64_t, EdgeSlots> edgeSlots_;
+
+    std::size_t numEdges_ = 0;
+    std::size_t pathsAdded_ = 0;
+    std::size_t pathsRejected_ = 0;
+
     Component largest_;
 };
 

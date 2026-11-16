@@ -160,7 +160,9 @@ Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve f
 
 - `largest_`: la componente massimale.
 
-- `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in O(1) invece di scorrere la lista. Contiene `posInLow` , posizione in `adj_[estremo con indice minore]` e `posInHigh`, posizione in `adj_[estremo con indice maggiore]`
+- `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in O(1) invece di scorrere la lista. Contiene `posInLow` (posizione in `adj_[estremo con indice minore]`) e `posInHigh` (posizione in `adj_[estremo con indice maggiore]`).
+
+- `edgeSlots_`: tabella hash. Abbina ogni arco al corrispettivo `EdgeSlots`. Ogni arco u-v viene identificato con un intero a 64 bit, dove nei primi 32 viene messo il NodeId minore tra u e v, e nei secondi 32 viene messo quello rimanente. Si associa dunque ad ogni intero a 64 bit rappresentate un arco la corrispettiva struttura `EdgeSlots` che individua la posizione dell'arco nella lista di adiacenza di u e in quella di v. 
 
 - `inLargest_`: vettore. Per ogni NodeId: 1 se appartiene a largest, 0 altrimenti.
 

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <sstream>
 #include <limits>
-
+#include <cerrno>
 
 namespace {
 
@@ -36,10 +36,16 @@ bool parseASN(const std::string& token, ASN& out) {
 }
 
 DataLoader::DataLoader(const std::string& filename, std::size_t pathBlock, char asSeparator)
-    : filename_(filename), pathBlock_(pathBlock), asSeparator_(asSeparator) {
-        file_ = std::fopen(filename.c_str(), "rb");
+    : filename_(filename),
+      pathBlock_(pathBlock),
+      asSeparator_(asSeparator),
+      buffer_(kBufferSize) {
+    errno = 0;
+    file_ = std::fopen(filename.c_str(), "rb");
     if (!file_) {
-        throw DataLoaderError("impossibile aprire il file: " + filename);
+        const int reason = errno;
+        throw DataLoaderError("impossibile aprire il file: " + filename +
+                              (reason != 0 ? " (" + std::string(std::strerror(reason)) + ")" : ""));
     }
 
     int first = std::fgetc(file_);
@@ -50,7 +56,6 @@ DataLoader::DataLoader(const std::string& filename, std::size_t pathBlock, char 
         throw DataLoaderError(ioError ? "errore di lettura del file: " + filename
                                       : "il file e' vuoto: " + filename);
     }
-
     std::ungetc(first, file_);
 
     int err = BZ_OK;
@@ -60,7 +65,6 @@ DataLoader::DataLoader(const std::string& filename, std::size_t pathBlock, char 
         file_ = nullptr;
         throw DataLoaderError(filename + ": " + bzMessage(err));
     }
-
 }
 
 DataLoader::~DataLoader() {
@@ -93,8 +97,33 @@ bool DataLoader::fillBuffer() {
         }
 
         if (err == BZ_STREAM_END) {
+            // Fine di uno stream .bz2: recupero i byte letti dal file ma non
+            // consumati, perche' potrebbe iniziare subito un altro stream.
+            void* unusedPtr = nullptr;
+            int unusedLen = 0;
+            int err2 = BZ_OK;
+            BZ2_bzReadGetUnused(&err2, bz_, &unusedPtr, &unusedLen);
+            std::vector<char> leftover(static_cast<const char*>(unusedPtr),
+                                       static_cast<const char*>(unusedPtr) + unusedLen);
+            closeBz();
 
-            finished_ = true;
+            bool another = unusedLen > 0;
+            if (!another) {
+                int c = std::fgetc(file_);
+                if (c != EOF) {
+                    std::ungetc(c, file_);
+                    another = true;
+                }
+            }
+
+            if (another) {
+                bz_ = BZ2_bzReadOpen(&err2, file_, 0, 0,
+                                     unusedLen > 0 ? leftover.data() : nullptr, unusedLen);
+                if (!bz_) throw DataLoaderError(filename_ + ": " + bzMessage(err2));
+            } else {
+                finished_ = true;
+            }
+
             if (n > 0) {
                 bufLen_ = static_cast<std::size_t>(n);
                 return true;
@@ -110,32 +139,29 @@ bool DataLoader::fillBuffer() {
 // Legge una riga (senza '\n' e senza eventuale '\r' finale).
 // Ritorna false a fine file.
 bool DataLoader::readLine(std::string& line) {
-    
     line.clear();
-
-    while(true){
-        if(bufPos_ == bufLen_ && !fillBuffer()){
-            if(line.empty()) return false;
-            if(line.back() == '\r') line.pop_back();
-            return true
+    while (true) {
+        if (bufPos_ == bufLen_ && !fillBuffer()) {
+            if (line.empty()) return false;
+            if (line.back() == '\r') line.pop_back();
+            return true;
         }
+
+        const char* start = buffer_.data() + bufPos_;
+        const std::size_t avail = bufLen_ - bufPos_;
+        const char* nl = static_cast<const char*>(std::memchr(start, '\n', avail));
+
+        if (nl) {
+            line.append(start, static_cast<std::size_t>(nl - start));
+            bufPos_ += static_cast<std::size_t>(nl - start) + 1;
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            return true;
+        }
+
+        // La riga continua nel blocco successivo.
+        line.append(start, avail);
+        bufPos_ = bufLen_;
     }
-
-    const char* start = buffer_.data() + bufPos_;
-    const std::size_t avail = bufLen_ - bufPos_;
-    const char* nl = static_cast<const char*>(std::memchr(start, '\n', avail));
-
-    if (nl) {
-        line.append(start, static_cast<std::size_t>(nl - start));
-        bufPos_ += static_cast<std::size_t>(nl - start) + 1;
-        if (!line.empty() && line.back() == '\r') line.pop_back();
-        return true;
-    }
-
-    // La riga continua nel blocco successivo.
-    line.append(start, avail);
-    bufPos_ = bufLen_;
-
 }
 
 bool DataLoader::parseLine(const std::string& line, ASPath& path) const {
@@ -162,7 +188,7 @@ bool DataLoader::parseLine(const std::string& line, ASPath& path) const {
     std::string token;
     while (tokens >> token) {
         ASN asn = 0;
-        if (!parseASN(token, asn)) {
+        if (!parseASN(token, asn)) {  // AS_SET "{1,2}", testo, overflow...
             path.clear();
             return false;
         }
@@ -183,5 +209,5 @@ bool DataLoader::nextPath(ASPath& path) {
     if (pathsRead_ == 0) {
         throw DataLoaderError("nessun cammino AS valido trovato in: " + filename_);
     }
-    return false; // Ritorna false a fine file
+    return false;
 }

@@ -154,13 +154,23 @@ Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve f
 
 - `asnToId_`: tabella hash: da ASN a NodeId, si ha una corrispondenza biunivoca.
 
-- `idToAsn_`: dato un NodeId restituisce l'ASN corrispondente.
+- `idToAsn_`: tabella che associa ad ogni NodeId l'ASN corrispondente.
 
 - `adj_`: vettore di liste di adiacenza, una lista di Edge per ogni nodo.
 
 - `largest_`: la componente massimale.
 
 - `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in O(1) invece di scorrere la lista. Contiene `posInLow` , posizione in `adj_[estremo con indice minore]` e `posInHigh`, posizione in `adj_[estremo con indice maggiore]`
+
+- `inLargest_`: vettore. Per ogni NodeId: 1 se appartiene a largest, 0 altrimenti.
+
+### (c) Funzioni interne
+
+- `getOrCreateNode`: prende in input un ASN, lo trasforma nel suo indice e lo inserisce nella tabella hash `asnToId`, `idToAsn` e in `adj_`, inizializzando una lista vuota.
+
+- `addEdgeOccurrence`: prende in input due nodi u e v. Nel caso in cui l'arco u-v non sia presente nella lista di adiacenza, lo aggiunge con frequenza 1, memorizzando la posizione in `edgeSlots_` e incrementando il contatore degl numero di archi. Nel caso in cui l'arco è già presente (lo controlliamo tramite edgeSlots_ con tempo O(1)), aggiorna la frequenza di entrambi gli archi (sempre con costo costante).
+
+- `computeLargestComponent`: tramite una BFS iterativa fatta partire dai nodi non ancora visitati, esplora ogni componente connessa. Il vettore `nodes` fa da coda della BFS e, alla fine, anche da elenco dei nodi della componente. È iterativa, e non ricorsiva, per non rischiare un overflow dello stack su componenti molto grandi. Ogni arco viene contato una sola volta: quando si accede dall'estremo con indice minore. Vince la componente con più nodi, a parità quella con la somma dei pesi maggiore, a parità si seleziona la prima individuata. Marca con 1 in `inLargest_` tutti i nodi che gli appartengono.
 
 ## 3. Modulo di risoluzione (Solver)
 

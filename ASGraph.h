@@ -3,6 +3,7 @@
 
 #include "DataLoader.h"  // per i tipi ASN e ASPath
 
+#include <unordered_map>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -28,7 +29,7 @@ public:
 
     bool addPath(const ASPath& path); // Inserisce un cammino nel grafo
 
-    std::size_t numNodes() const noexcept;
+    std::size_t numNodes() const noexcept { return adj_.size(); };
     std::size_t numEdges() const noexcept;
     std::size_t pathsAdded() const noexcept;
     std::size_t pathsRejected() const noexcept;
@@ -49,6 +50,11 @@ public:
     bool edgeWeight(NodeId u, NodeId v, Weight& weight) const;
 
 private:
+    NodeId getOrCreateNode(ASN asn);
+
+    std::unordered_map<ASN, NodeId> asnToId_;
+    std::vector<ASN> idToAsn_;  
+    std::vector<std::vector<Edge>> adj_;
     Component largest_;
 };
 

@@ -81,7 +81,9 @@ L'output di **DataLoader** sarà utilizzato dal modulo successivo (**ASGraph**) 
 
 - `parseLine`: prende in input la stringa letta da `readLine` e un vettore di ASN (`ASPath`). Isola il blocco del cammino AS, lo spezza negli ASN e ne elimina le ripetizioni consecutive (1234 1234 5678 -> 1234 5678) e lo passa nel `ASPath`. Ritorna false se la riga non contiene un cammino valido.
 
-- `nextPath`: coordina il flusso. Fintanto che `readLine` restituisce true, passa la stringa a `parseLine` e aumenta eventualmente i conteggi di `pathsRead_` e `linesSkipped_`.  
+- `nextPath`: coordina il flusso. Legge la riga con `readLine`. Fintanto che quest'ultima restituisce true, passa la stringa a `parseLine` e aumenta eventualmente i conteggi di `pathsRead_` e `linesSkipped_`. Restituisce false a fine file. Lancia DataLoaderError se il file è finito e non è stato trovato nemmeno un cammino AS valido.
+
+- `parseASN`: converte una stringa di sole cifre in un ASN a 32 bit.
 
 ## 2. Modulo di gestione del grafo (ASGraph)
 

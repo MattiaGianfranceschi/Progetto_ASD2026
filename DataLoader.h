@@ -41,6 +41,7 @@ private:
     bool fillBuffer();
     void closeBz() noexcept;
     bool readLine(std::string& line);
+    bool parseLine(const std::string& line, ASPath& path) const;
 
     std::string filename_;
     std::size_t pathBlock_;
@@ -53,6 +54,7 @@ private:
     std::vector<char> buffer_;
     std::size_t bufPos_ = 0;
     std::size_t bufLen_ = 0;
+    std::string line_;
 
     std::size_t pathsRead_ = 0;
     std::size_t linesSkipped_ = 0;

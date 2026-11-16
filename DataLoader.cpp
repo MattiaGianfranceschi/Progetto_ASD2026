@@ -1,5 +1,10 @@
 #include "DataLoader.h"
+
 #include <cstring>
+#include <algorithm>
+#include <sstream>
+#include <limits>
+
 
 namespace {
 
@@ -14,6 +19,18 @@ std::string bzMessage(int code) {
         case BZ_MEM_ERROR:        return "memoria insufficiente";
         default:                  return "errore libbz2 (codice " + std::to_string(code) + ")";
     }
+}
+
+bool parseASN(const std::string& token, ASN& out) {
+    if (token.empty() || token.size() > 10) return false;
+    unsigned long long value = 0;
+    for (char c : token) {
+        if (c < '0' || c > '9') return false;
+        value = value * 10 + static_cast<unsigned>(c - '0');
+    }
+    if (value > std::numeric_limits<ASN>::max()) return false;
+    out = static_cast<ASN>(value);
+    return true;
 }
 
 }
@@ -121,7 +138,50 @@ bool DataLoader::readLine(std::string& line) {
 
 }
 
-bool DataLoader::nextPath(ASPath& path) {
+bool DataLoader::parseLine(const std::string& line, ASPath& path) const {
     path.clear();
+    static const char* const kWhitespace = " \t";
+
+    // Raggiungo l'inizio del blocco numero 'pathBlock_' (blocchi separati da spazi).
+    std::size_t begin = line.find_first_not_of(kWhitespace);
+    for (std::size_t i = 0; i < pathBlock_ && begin != std::string::npos; ++i) {
+        const std::size_t endOfBlock = line.find_first_of(kWhitespace, begin);
+        if (endOfBlock == std::string::npos) return false;
+        begin = line.find_first_not_of(kWhitespace, endOfBlock);
+    }
+    if (begin == std::string::npos) return false;
+
+    std::size_t end = line.find_first_of(kWhitespace, begin);
+    if (end == std::string::npos) end = line.size();
+
+    // Il separatore tra gli AS diventa uno spazio e leggo gli ASN con sstream.
+    std::string block = line.substr(begin, end - begin);
+    std::replace(block.begin(), block.end(), asSeparator_, ' ');
+
+    std::istringstream tokens(block);
+    std::string token;
+    while (tokens >> token) {
+        ASN asn = 0;
+        if (!parseASN(token, asn)) {
+            path.clear();
+            return false;
+        }
+        if (path.empty() || path.back() != asn) path.push_back(asn);
+    }
+    return !path.empty();
+}
+
+bool DataLoader::nextPath(ASPath& path) {
+    while (readLine(line_)) {
+        if (line_.empty()) continue;
+        if (parseLine(line_, path)) {
+            ++pathsRead_;
+            return true;
+        }
+        ++linesSkipped_;
+    }
+    if (pathsRead_ == 0) {
+        throw DataLoaderError("nessun cammino AS valido trovato in: " + filename_);
+    }
     return false; // Ritorna false a fine file
 }

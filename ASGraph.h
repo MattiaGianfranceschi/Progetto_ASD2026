@@ -37,7 +37,7 @@ public:
     const Component& largestComponent() const; // Componente connessa massimale
     std::size_t largestComponentSize() const { return largestComponent().nodes.size(); }
 
-    bool inLargestComponent(NodeId id) const; // true se il nodo appartiene alla componente connessa massimale
+    bool inLargestComponent(NodeId id) const; // true se il nodo appartiene alla componente connessa massimale. Lancia std::out_of_range se il nodo non esiste.
 
     bool findNode(ASN asn, NodeId& id) const;
 
@@ -58,6 +58,7 @@ private:
 
     NodeId getOrCreateNode(ASN asn);
     void addEdgeOccurrence(NodeId u, NodeId v);
+    void computeLargestComponent() const;
 
     std::unordered_map<ASN, NodeId> asnToId_;
     std::vector<ASN> idToAsn_;  
@@ -68,7 +69,10 @@ private:
     std::size_t pathsAdded_ = 0;
     std::size_t pathsRejected_ = 0;
 
-    Component largest_;
+    // Cache della componente massimale, invalidata da ogni inserimento.
+    mutable bool cacheValid_ = false;
+    mutable Component largest_;
+    mutable std::vector<char> inLargest_;
 };
 
 #endif

@@ -9,6 +9,11 @@ namespace {
 
 constexpr Weight kMaxWeight = std::numeric_limits<Weight>::max();
 
+// Somma con saturazione: in caso di overflow resta al valore massimo.
+Weight saturatingAdd(Weight a, Weight b) {
+    return a > kMaxWeight - b ? kMaxWeight : a + b;
+}
+
 // Chiave di un arco non orientato: (estremo minore, estremo maggiore). Impacchetta gli estremi in un unico intero a 64 bit.
 std::uint64_t edgeKey(NodeId a, NodeId b) {
     if (a > b) std::swap(a, b);
@@ -33,7 +38,7 @@ NodeId ASGraph::getOrCreateNode(ASN asn) {
 
 }
 
-void ASGraph::addEdgeOccurence(NodeId u, NodeId v){
+void ASGraph::addEdgeOccurrence(NodeId u, NodeId v){
 
     const NodeId lo = std::min(u, v);
     const NodeId hi = std::max(u, v);
@@ -77,7 +82,7 @@ const std::vector<Edge>& ASGraph::neighbors(NodeId id) const {
     return adj_[id];
 }
 
-bool ASGraph::addPath(const ASPath&) {
+bool ASGraph::addPath(const ASPath& path) {
 
     bool valid = !path.empty();
     for (std::size_t i = 0; valid && i < path.size(); ++i) {
@@ -96,6 +101,7 @@ bool ASGraph::addPath(const ASPath&) {
     }
 
     ++pathsAdded_;
+    cacheValid_ = false;
     return true;
 
 }
@@ -112,11 +118,64 @@ bool ASGraph::edgeWeight(NodeId u, NodeId v, Weight& weight) const {
     return true;
 }
 
-std::size_t ASGraph::numNodes() const noexcept { return 0; }
-std::size_t ASGraph::numEdges() const noexcept { return 0; }
-std::size_t ASGraph::pathsAdded() const noexcept { return 0; }
-std::size_t ASGraph::pathsRejected() const noexcept { return 0; }
+// BFS da ogni nodo non ancora visitato: O(V + E). Ogni arco non orientato
+// compare in due liste, ma viene contato una volta sola (dall'estremo minore).
+void ASGraph::computeLargestComponent() const {
+    const std::size_t n = adj_.size();
+    largest_ = Component();
+    inLargest_.assign(n, 0);
 
-const Component& ASGraph::largestComponent() const { return largest_; }
+    std::vector<char> visited(n, 0);
+    std::vector<NodeId> nodes;  // la coda della BFS e' anche la lista dei nodi
+    bool found = false;
 
-bool ASGraph::inLargestComponent(NodeId) const { return false; }
+    for (NodeId start = 0; start < n; ++start) {
+        if (visited[start]) continue;
+
+        nodes.clear();
+        nodes.push_back(start);
+        visited[start] = 1;
+        std::size_t edgeCount = 0;
+        Weight totalWeight = 0;
+
+        for (std::size_t head = 0; head < nodes.size(); ++head) {
+            const NodeId u = nodes[head];
+            for (const Edge& e : adj_[u]) {
+                if (e.to > u) {
+                    ++edgeCount;
+                    totalWeight = saturatingAdd(totalWeight, e.weight);
+                }
+                if (!visited[e.to]) {
+                    visited[e.to] = 1;
+                    nodes.push_back(e.to);
+                }
+            }
+        }
+
+        // Piu' nodi vince; a parita' vince la somma dei pesi maggiore;
+        // a ulteriore parita' resta la prima trovata.
+        const bool better = !found || nodes.size() > largest_.nodes.size() ||
+                            (nodes.size() == largest_.nodes.size() &&
+                             totalWeight > largest_.totalWeight);
+        if (better) {
+            largest_.nodes = nodes;
+            largest_.edgeCount = edgeCount;
+            largest_.totalWeight = totalWeight;
+            found = true;
+        }
+    }
+
+    for (NodeId id : largest_.nodes) inLargest_[id] = 1;
+    cacheValid_ = true;
+}
+
+const Component& ASGraph::largestComponent() const {
+    if (!cacheValid_) computeLargestComponent();
+    return largest_;
+}
+
+bool ASGraph::inLargestComponent(NodeId id) const {
+    if (id >= adj_.size()) throw std::out_of_range("ASGraph: nodo inesistente");
+    if (!cacheValid_) computeLargestComponent();
+    return inLargest_[id] != 0;
+}

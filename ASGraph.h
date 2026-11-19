@@ -21,6 +21,7 @@ struct Component { // Componente connessa
     std::vector<NodeId> nodes;
     std::size_t edgeCount = 0;
     Weight totalWeight = 0;
+    ASN minAsn = 0;
 };
 
 class ASGraph {

@@ -137,9 +137,11 @@ void ASGraph::computeLargestComponent() const {
         visited[start] = 1;
         std::size_t edgeCount = 0;
         Weight totalWeight = 0;
+        ASN minAsn = std::numeric_limits<ASN>::max();
 
         for (std::size_t head = 0; head < nodes.size(); ++head) {
             const NodeId u = nodes[head];
+            minAsn = std::min(minAsn, idToAsn_[u]);
             for (const Edge& e : adj_[u]) {
                 if (e.to > u) {
                     ++edgeCount;
@@ -152,15 +154,14 @@ void ASGraph::computeLargestComponent() const {
             }
         }
 
-        // Piu' nodi vince; a parita' vince la somma dei pesi maggiore;
-        // a ulteriore parita' resta la prima trovata.
-        const bool better = !found || nodes.size() > largest_.nodes.size() ||
-                            (nodes.size() == largest_.nodes.size() &&
-                             totalWeight > largest_.totalWeight);
+        // Piu' nodi vince; a parita' vince la somma dei pesi maggiore; a ulteriore
+        // parita' vince la componente con l'ASN originale numericamente piu' basso.
+        const bool better = !found || nodes.size() > largest_.nodes.size() || (nodes.size() == largest_.nodes.size() && (totalWeight > largest_.totalWeight || (totalWeight == largest_.totalWeight && minAsn < largest_.minAsn)));
         if (better) {
             largest_.nodes = nodes;
             largest_.edgeCount = edgeCount;
             largest_.totalWeight = totalWeight;
+            largest_.minAsn = minAsn;
             found = true;
         }
     }

@@ -206,6 +206,38 @@ Il modulo dovrà gestire i casi limite: input non validi (ASN non validi, ASN no
 ### 3.7 Interazione con gli altri moduli:
 Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e ricavare tutte le informazioni relative ad esso. Inoltre deve interagire con **General**, al quale dovrà fornire l'output.
 
+## Appendice 1: Dettagli di implementazione DataLoader
+
+### (a) Tipi di dato ed eccezioni
+
+- `SolveStatus`: un'enumerazione che codifica i cinque possibili esiti di una ricerca di cammino minimax. `Ok`: cammino trovato con successo; `NoPath`: gli ASN esistono nel grafo, ma appartengono a componenti connesse diverse; `InvalidASN`: almeno uno dei due ASN è 0; `EmptyGraph`: il grafo è vuoto; `NodeNotFound`: almeno uno dei due ASN non è presente nel grafo.
+
+- `MinimaxResult`: struttura che rappresenta l'esito di una ricerca minimax tra due ASN.
+    - `Status`: stato della ricerca.
+    - `source` e `target`: i due ASN su cui è stata condotta la ricerca.
+    - `weight`: peso del cammino minimax trovato.
+    - `path`: vettore di ASN che rappresenta la sequenza di ASN di uno dei cammini minimax trovati.
+    - `nodesSettled`: nodi estratti dalla coda.
+    - `edgesExamined`: archi esaminati.
+
+- `Solver`: riferimento al grafo.
+
+### (b) Interfaccia pubblica
+
+- `solve(source, target)`: effettua la ricerca del cammino minimax da `source` a `target`.
+
+### (c) Stato Interno
+
+- `dist`: vettore che associa ad ogni nodo la corrispettiva distanza minimax temporanea dalla sorgente.
+
+- `parent`: vettore. Si salva in `parent[v]` l'indice del nodo predecessore da cui si è arrivati a `v` per ottenere il valore ottimale attualmente salvato in `dist[v]`.
+
+- `reached`: vettore di flag booleani. Per ogni nodo: 1 se è già stato raggiunto dalla ricerca, 0 altrimenti.
+
+- `settled`: vettore di flag booleani. Per ogni nodo: 1 se è già stato estratto dalla coda di priorità, 0 altrimenti.
+
+### (d) Funzioni interne
+
 ## 4. Modulo di analisi (General)
 
 Si occupa di coordinare i moduli, raccogliere dati e tempistiche e di fornire all'utente l'interfaccia finale.

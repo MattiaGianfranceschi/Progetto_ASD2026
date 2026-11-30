@@ -4,6 +4,7 @@
 #include "ASGraph.h"  // per ASGraph, ASN e Weight
 
 #include <vector>
+#include <cstddef>
 
 enum class SolveStatus {
     Ok,            // cammino trovato
@@ -27,6 +28,9 @@ struct MinimaxResult {
     // Sequenza degli ASN di un cammino minimax, da source a target, estremi
     // inclusi. Vuota se status != Ok.
     std::vector<ASN> path;
+
+    std::size_t nodesSettled = 0;
+    std::size_t edgesExamined = 0;
 
     bool ok() const noexcept { return status == SolveStatus::Ok; }
 };

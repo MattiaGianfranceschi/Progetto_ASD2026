@@ -206,7 +206,7 @@ Il modulo dovrà gestire i casi limite: input non validi (ASN non validi, ASN no
 ### 3.7 Interazione con gli altri moduli:
 Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e ricavare tutte le informazioni relative ad esso. Inoltre deve interagire con **General**, al quale dovrà fornire l'output.
 
-## Appendice 1: Dettagli di implementazione DataLoader
+## Appendice 3: Dettagli di implementazione Solver
 
 ### (a) Tipi di dato ed eccezioni
 

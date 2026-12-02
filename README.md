@@ -184,13 +184,27 @@ Il modulo deve ricevere in input il codice di due AS dei quali si vuole calcolar
 ### 3.2 Output:
 Il modulo dovrà restituire in output: 
 * Il peso del cammino *minimax* ottimale.
-* Numero dei cammini *minimax* ottimali.
+* Limite inferiore del numero di cammini *minimax* totali.
+* Il numero esatto dei cammini *minimax* con lunghezza minima.
 * La sequenza effettiva dei nodi di uno dei cammini ottimali.
 
 ### 3.3 Funzionalità richieste:
 Il modulo deve:
 * Trovare il cammino ottimale tra `ASNi` e `ASNj` dove il costo di un cammino è definito come il massimo peso tra i pesi degli archi attraversati dal cammino. Dunque vogliamo cercare il cammino tra `ASNi` e `ASNj` con il costo minore.
 * Contare il numero di cammini tra `ASNi` e `ASNj` che hanno tale costo (questo va fatto parallelamente alla ricerca del cammino ottimale).
+
+### - Approfondimento sul conteggio di cammini ottimali:
+Nel conteggio si presenta un problema dovuto alla complessità attesa: contare il numero esatto di cammini ottimali parallelamente alla ricerca in tempo lineare è impossibile e invece implementare un conteggio separato alla ricerca prevederebbe tempo esponenziale, se non fattoriale. L'algoritmo descritto nella specifica non conta TUTTI i cammini di costo minimo, ma rappresenta un limite inferiore. I motivi sono due:
+
+* Prefissi non ottimali: con il massimo (*Dijkstra* modificato), a differenza della somma (*Dijkstra* classico), un cammino ottimale può avere prefissi non ottimali, perché l'arco più pesante "copre" i pesi precedenti. Esempio: archi `1-2 (1), 1-3 (2), 2-4 (3), 3-4 (4), 4-5 (10)`. I cammini `1-2-4-5` e `1-3-4-5` pesano entrambi 10, ma il secondo non viene contato.
+
+* Parità di distanza: se due nodi hanno la stessa distanza *minimax* e sono collegati da un arco di peso pari a quella distanza, il risultato dipende dall'ordine di estrazione dalla coda.
+
+Per aggirare questo problema il modulo prevede due versioni dell'algoritmo:
+* Versione 1: conteggio classico parallelo alla ricerca. Questo restituisce un limite inferiore del numero di cammini minimax.
+* Versione 2: conteggio dei cammini minimax CON LUNGHEZZA MINIMA (con lunghezza si intende il numero di nodi attraversati da quel cammino).
+
+Entrambi i dati verrano poi presentati nell'analisi sperimentale.
 
 ### 3.4 Strutture dati, librerie e algoritmi necessari:
 * Utilizzo dell'algoritmo di *Dijkstra* modificato: durante la ricerca i pesi degli archi non andranno sommati come nel caso classico, ma andrà conservato solo il massimo peso degli archi attraversati.
@@ -212,6 +226,8 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 
 - `SolveStatus`: un'enumerazione che codifica i cinque possibili esiti di una ricerca di cammino minimax. `Ok`: cammino trovato con successo; `NoPath`: gli ASN esistono nel grafo, ma appartengono a componenti connesse diverse; `InvalidASN`: almeno uno dei due ASN è 0; `EmptyGraph`: il grafo è vuoto; `NodeNotFound`: almeno uno dei due ASN non è presente nel grafo.
 
+- `CountVersion`: un'enumerazione che indica il tipo di conteggio da calcolare: `Classic`, `MinLength`, `Both`.
+
 - `MinimaxResult`: struttura che rappresenta l'esito di una ricerca minimax tra due ASN.
     - `Status`: stato della ricerca.
     - `source` e `target`: i due ASN su cui è stata condotta la ricerca.
@@ -222,6 +238,8 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
     - `classicCount`: numero di cammini minimax contati durante la ricerca.
     - `classicComputed`: true se il conteggio è stato completato.
     - `classicCountSaturated`: true se il conteggio ha superato 2^64-1. In tal caso classicCount vale 2^64-1 ed e' solo un limite inferiore del valore calcolato.
+    - `minLengthCount`, `minLengthComputed`, `minLengthCountSaturated`: come nel caso classic.
+    - `minLengthPath`: vettore di ASN che rappresenta la sequenza di ASN di uno dei cammini minimax con lunghezza minima trovati.
 
 - `Solver`: riferimento al grafo.
 
@@ -246,6 +264,8 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 ### (d) Funzioni interne
 
 - `saturatingAdd`: somma con saturazione. Se il risultato supera il massimo, 'overflow' diventa true e il risultato resta al valore massimo.
+
+- `countMinLength`: funzione che calcola il numero di cammini minimax di lunghezza minima. Per farlo utilizza una ricerca BFS sul sottografo formato dagli archi di peso minore o uguale al peso minimax `W` trovato da solve. Questo funziona perchè nessun cammino può costare meno di `W`, quindi un cammino che usa solo archi di peso minore o uguale a `W` pesa esattamente `W`. Dunque i cammini ottimi sono tutti e soli i cammini presenti nel sottografo considerato. Il funzionamento è il seguente: quando un nodo nuovo `v` viene incontrato a partire da un parente `u`, si copia il contatore di cammini ottimali di `u` in `v`. Se `v` era gia stato trovato da un nodo allo stesso livello di `u` si aumenta il contatore di `v`. Se `v` era già stato trovato da un nodo ad un livello minore di `u`, allora l'arco `u-v` viene ignorato, in quanto passando di lì la lunghezza aumenterebbe. Se il peso dell'arco `u-v` è maggiore strettamente di `W`, l'arco viene ignorato. Alla fine, `count[target]` conterrà il numero di cammini minimax di lunghezza minima trovati da `source` a `target`. 
 
 ## 4. Modulo di analisi (General)
 
@@ -272,7 +292,7 @@ Il modulo deve:
 * Avviare **DataLoader** passandogli il file `.bz2`.
 * Avviare **ASGraph** passandogli l'output di **DataLoader**, vettore per vettore.
 * Una volta finito di costruire il grafo, avviare **Solver** passandogli i due ASN richiesti in input.
-* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, il peso del cammino minimax, numero dei cammini ottimali, sequenza di uno dei cammini ottimali).
+* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, il peso del cammino minimax, limite inferiore del numero di cammini minimax, numero esatto di cammini minimax di lunghezza minima, sequenza di nodi di uno dei cammini ottimali).
 * Calcolare i tempi di esecuzione di ogni modulo e di tutto il processo.
 * Fornire i dati all'utente tramite l'interfaccia descritta nella sezione 4.3.
 * Gestire gli errori provenienti dagli altri moduli presentandoli all'utente.

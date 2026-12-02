@@ -20,10 +20,13 @@ std::uint64_t saturatingAdd(std::uint64_t a, std::uint64_t b, bool& overflow) {
 
 }  // namespace
 
-MinimaxResult Solver::solve(ASN source, ASN target) const {
+MinimaxResult Solver::solve(ASN source, ASN target, CountVersion version) const {
     MinimaxResult result;  // status predefinito: NoPath
     result.source = source;
     result.target = target;
+
+    const bool wantClassic = (version != CountVersion::MinLength);
+    const bool wantMinLength = (version != CountVersion::Classic);
 
     if (source == 0 || target == 0) {
         result.status = SolveStatus::InvalidASN;
@@ -41,22 +44,36 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
         return result;
     } //NodeNotFound
 
-    if (s == t) {
+    if (s == t) {  // costo 0, un solo cammino (quello di un solo nodo)
         result.status = SolveStatus::Ok;
         result.weight = 0;
-        result.path.push_back(source);       
-        result.classicComputed = true;
-        result.classicCount = 1;
+        result.path.push_back(source);
+        if (wantClassic) {
+            result.classicComputed = true;
+            result.classicCount = 1;
+        }
+        if (wantMinLength) {
+            result.minLengthComputed = true;
+            result.minLength = 1;
+            result.minLengthCount = 1;
+            result.minLengthPath.push_back(source);
+        }
         return result;
-    } // costo 0, un solo cammino (quello di un solo nodo)
+    }
 
     const std::size_t n = graph_.numNodes();
     std::vector<Weight> dist(n, 0);
     std::vector<NodeId> parent(n, 0);
     std::vector<char> reached(n, 0);
     std::vector<char> settled(n, 0);
-    std::vector<std::uint64_t> count(n, 0);
-    std::vector<char> saturated(n, 0);       // contatore andato in overflow
+
+    std::vector<std::uint64_t> count;
+    std::vector<char> saturated;
+    if (wantClassic) {
+        count.assign(n, 0);
+        saturated.assign(n, 0);
+        count[s] = 1;
+    }
 
     using QueueItem = std::pair<Weight, NodeId>;
     std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem>> queue;
@@ -64,7 +81,6 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
     reached[s] = 1;
     dist[s] = 0;
     parent[s] = s;
-    count[s] = 1;
     queue.push(QueueItem(0, s));
 
     while (!queue.empty()) {
@@ -86,10 +102,12 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
                 reached[v] = 1;
                 dist[v] = candidate;
                 parent[v] = u;
-                count[v] = count[u];
-                saturated[v] = saturated[u];
+                if (wantClassic) {
+                    count[v] = count[u];
+                    saturated[v] = saturated[u];
+                }
                 queue.push(QueueItem(candidate, v));
-            } else if(candidate == dist[v]){
+            } else if(wantClassic && candidate == dist[v]){
                 bool overflow = false;
                 count[v] = saturatingAdd(count[v], count[u], overflow);
                 saturated[v] = (saturated[v] || saturated[u] || overflow) ? 1 : 0;
@@ -112,9 +130,69 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
 
     result.path.reserve(chain.size());
     for (NodeId id : chain) result.path.push_back(graph_.asnOf(id));
-    result.classicComputed = true;
-    result.classicCount = count[t];
-    result.classicCountSaturated = saturated[t] != 0;
+    
+    if (wantClassic) {
+        result.classicComputed = true;
+        result.classicCount = count[t];
+        result.classicCountSaturated = saturated[t] != 0;
+    }
+
+    if (wantMinLength) countMinLength(s, t, result.weight, result);
+
     return result;
 
+}
+
+void Solver::countMinLength(NodeId s, NodeId t, Weight limit, MinimaxResult& result) const {
+    const std::size_t n = graph_.numNodes();
+    std::vector<std::size_t> level(n, 0);      // numero di archi da s
+    std::vector<std::uint64_t> ways(n, 0);     // cammini piu' corti verso il nodo
+    std::vector<NodeId> parent(n, 0);
+    std::vector<char> visited(n, 0);
+    std::vector<char> saturated(n, 0);
+
+    std::vector<NodeId> queue;  // coda FIFO: vettore con indice di testa
+    visited[s] = 1;
+    ways[s] = 1;
+    parent[s] = s;
+    queue.push_back(s);
+
+    for (std::size_t head = 0; head < queue.size(); ++head) {
+        const NodeId u = queue[head];
+        ++result.bfsNodesVisited;
+        if (u == t) break;
+
+        for (const Edge& e : graph_.neighbors(u)) {
+            ++result.bfsEdgesExamined;
+            if (e.weight > limit) continue;  // fuori dal sottografo minimax
+            const NodeId v = e.to;
+
+            if (!visited[v]) {
+                visited[v] = 1;
+                level[v] = level[u] + 1;
+                ways[v] = ways[u];
+                saturated[v] = saturated[u];
+                parent[v] = u;
+                queue.push_back(v);
+            } else if (level[v] == level[u] + 1) {
+                bool overflow = false;
+                ways[v] = saturatingAdd(ways[v], ways[u], overflow);
+                saturated[v] = (saturated[v] || saturated[u] || overflow) ? 1 : 0;
+            }
+        }
+    }
+
+    if (!visited[t]) return;  // non dovrebbe accadere: il cammino minimax esiste
+
+    result.minLengthComputed = true;
+    result.minLength = level[t] + 1;  // nodi = archi + 1
+    result.minLengthCount = ways[t];
+    result.minLengthCountSaturated = saturated[t] != 0;
+
+    std::vector<NodeId> chain;
+    for (NodeId v = t; v != s; v = parent[v]) chain.push_back(v);
+    chain.push_back(s);
+    std::reverse(chain.begin(), chain.end());
+    result.minLengthPath.reserve(chain.size());
+    for (NodeId id : chain) result.minLengthPath.push_back(graph_.asnOf(id));
 }

@@ -15,6 +15,12 @@ enum class SolveStatus {
     NodeNotFound   // almeno uno dei due ASN non e' presente nel grafo
 };
 
+enum class CountVersion {
+    Classic,    // versione 1: conteggio classico (limite inferiore)
+    MinLength,  // versione 2: cammini minimax con il minor numero di nodi (esatto)
+    Both        // entrambe le versioni
+};
+
 // Risultato di una ricerca minimax tra due AS.
 struct MinimaxResult {
     SolveStatus status = SolveStatus::NoPath;
@@ -34,8 +40,16 @@ struct MinimaxResult {
     std::uint64_t classicCount = 0;
     bool classicCountSaturated = false;
 
+    bool minLengthComputed = false;
+    std::size_t minLength = 0;
+    std::uint64_t minLengthCount = 0;
+    bool minLengthCountSaturated = false;
+    std::vector<ASN> minLengthPath;
+
     std::size_t nodesSettled = 0;
     std::size_t edgesExamined = 0;
+    std::size_t bfsNodesVisited = 0;    // versione 2: nodi estratti dalla BFS
+    std::size_t bfsEdgesExamined = 0;   // versione 2: archi scorsi dalla BFS
 
     bool ok() const noexcept { return status == SolveStatus::Ok; }
 };
@@ -49,10 +63,14 @@ public:
     explicit Solver(const ASGraph& graph) : graph_(graph) {}
 
     // Calcola il peso minimax tra due AS e un cammino che lo realizza.
-    MinimaxResult solve(ASN source, ASN target) const;
+    MinimaxResult solve(ASN source, ASN target, CountVersion version = CountVersion::Both) const;
 
 private:
+
+    void countMinLength(NodeId source, NodeId target, Weight limit, MinimaxResult& result) const;
+
     const ASGraph& graph_;
+
 };
 
 #endif  // SOLVER_H

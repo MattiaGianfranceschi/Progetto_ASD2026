@@ -5,6 +5,7 @@
 
 #include <vector>
 #include <cstddef>
+#include <cstdint>
 
 enum class SolveStatus {
     Ok,            // cammino trovato
@@ -28,6 +29,10 @@ struct MinimaxResult {
     // Sequenza degli ASN di un cammino minimax, da source a target, estremi
     // inclusi. Vuota se status != Ok.
     std::vector<ASN> path;
+
+    bool classicComputed = false;
+    std::uint64_t classicCount = 0;
+    bool classicCountSaturated = false;
 
     std::size_t nodesSettled = 0;
     std::size_t edgesExamined = 0;

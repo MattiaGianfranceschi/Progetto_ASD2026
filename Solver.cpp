@@ -4,6 +4,21 @@
 #include <functional>
 #include <queue>
 #include <utility>
+#include <limits>
+
+namespace {
+
+constexpr std::uint64_t kMaxCount = std::numeric_limits<std::uint64_t>::max();
+
+std::uint64_t saturatingAdd(std::uint64_t a, std::uint64_t b, bool& overflow) {
+    if (a > kMaxCount - b) {
+        overflow = true;
+        return kMaxCount;
+    }
+    return a + b;
+}
+
+}  // namespace
 
 MinimaxResult Solver::solve(ASN source, ASN target) const {
     MinimaxResult result;  // status predefinito: NoPath
@@ -29,18 +44,19 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
     if (s == t) {
         result.status = SolveStatus::Ok;
         result.weight = 0;
-        result.path.push_back(source);
+        result.path.push_back(source);       
+        result.classicComputed = true;
+        result.classicCount = 1;
         return result;
     } // costo 0, un solo cammino (quello di un solo nodo)
-
-    return result;
-
 
     const std::size_t n = graph_.numNodes();
     std::vector<Weight> dist(n, 0);
     std::vector<NodeId> parent(n, 0);
     std::vector<char> reached(n, 0);
     std::vector<char> settled(n, 0);
+    std::vector<std::uint64_t> count(n, 0);
+    std::vector<char> saturated(n, 0);       // contatore andato in overflow
 
     using QueueItem = std::pair<Weight, NodeId>;
     std::priority_queue<QueueItem, std::vector<QueueItem>, std::greater<QueueItem>> queue;
@@ -48,6 +64,7 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
     reached[s] = 1;
     dist[s] = 0;
     parent[s] = s;
+    count[s] = 1;
     queue.push(QueueItem(0, s));
 
     while (!queue.empty()) {
@@ -69,7 +86,13 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
                 reached[v] = 1;
                 dist[v] = candidate;
                 parent[v] = u;
+                count[v] = count[u];
+                saturated[v] = saturated[u];
                 queue.push(QueueItem(candidate, v));
+            } else if(candidate == dist[v]){
+                bool overflow = false;
+                count[v] = saturatingAdd(count[v], count[u], overflow);
+                saturated[v] = (saturated[v] || saturated[u] || overflow) ? 1 : 0;
             }
         }
     }
@@ -89,6 +112,9 @@ MinimaxResult Solver::solve(ASN source, ASN target) const {
 
     result.path.reserve(chain.size());
     for (NodeId id : chain) result.path.push_back(graph_.asnOf(id));
+    result.classicComputed = true;
+    result.classicCount = count[t];
+    result.classicCountSaturated = saturated[t] != 0;
     return result;
 
 }

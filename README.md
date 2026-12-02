@@ -219,6 +219,9 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
     - `path`: vettore di ASN che rappresenta la sequenza di ASN di uno dei cammini minimax trovati.
     - `nodesSettled`: nodi estratti dalla coda.
     - `edgesExamined`: archi esaminati.
+    - `classicCount`: numero di cammini minimax contati durante la ricerca.
+    - `classicComputed`: true se il conteggio è stato completato.
+    - `classicCountSaturated`: true se il conteggio ha superato 2^64-1. In tal caso classicCount vale 2^64-1 ed e' solo un limite inferiore del valore calcolato.
 
 - `Solver`: riferimento al grafo.
 
@@ -236,7 +239,13 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 
 - `settled`: vettore di flag booleani. Per ogni nodo: 1 se è già stato estratto dalla coda di priorità, 0 altrimenti.
 
+- `count`: vettore. `count[i]` è il numero di cammini ottimali verso l'i-esimo nodo.
+
+- `saturated`: vettore di flag booleani. `saturated[i] = true` se e solo se `count[i]` e' andato in overflow.
+
 ### (d) Funzioni interne
+
+- `saturatingAdd`: somma con saturazione. Se il risultato supera il massimo, 'overflow' diventa true e il risultato resta al valore massimo.
 
 ## 4. Modulo di analisi (General)
 

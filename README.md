@@ -343,10 +343,61 @@ Il modulo deve:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
 
 ### 4.6 Complessità attesa:
-La complessità di **General** dipende esclusivamente da cosa l'utente decide di chiamare (sarà approfondita in futuro)
+La complessità di **General** dipende esclusivamente da cosa l'utente decide di chiamare:
+* Gestione Menù e I/O: $O(1)$ per le operazioni di stampa e navigazione a schermo.
+* Query Singola: la complessità è dominata da quella del **Solver**, ovvero $O((V+E)\log V)$.
 
 ### 4.7 Casi limite:
 * Input utente non valido: il modulo deve gestire l'inserimento in input di lettere invece di numeri (ripulendo il buffer di input e riproponendo la richiesta senza crashare), di ASN non accettabili o di ASN non presenti nel grafo, catturando l'errore e avvisando l'utente. Inoltre deve controllare che il file in input abbia estensione `.bz2`.
+* Estrazione casuale isolata: i nodi estratti randomicamente non devono essere "estratti a vuoto" (numeri interi generici fino a 4 miliardi), ma vincolati agli ASN validi di **ASGraph**. Inoltre, per evitare che test automatizzati massicci restituiscano sempre "`nessun cammino trovato`", la randomizzazione dovrebbe pescare solo nodi appartenenti alla componente connessa massimale.
 
 ### 4.8 Interazione con gli altri moduli:
 Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggetti di **DataLoader**, **ASGraph** e **Solver**, passando gli input e output tra di loro e interrogando i metodi const in sola lettura di ogni modulo per recuperare i dati e impacchettarli nei report finali.
+
+## Appendice 4: Dettagli di implementazione General
+
+### (a) Tipi di dato ed eccezioni
+
+- `LoadRecord`: struct che contiene esito del caricamento di un file e messaggio d'errore, file, contatori di cammini e righe, dimensioni del grafo dopo il caricamento e tre tempi in nanosecondi (DataLoader, ASGraph, totale).
+
+- `QueryOrigin`: enumerazione che indica da dove provengono gli ASN (scelta manuale o randomica).
+
+- `QueryRecord`: struct che contiene origine, risultato del Solver, tempo della query.
+
+### (b) Interfaccia pubblica
+
+- `General(in, out, err)`: costruttore della classe che accetta flussi di input e output sostituibili (per default std::cin, std::cout e std::cerr).
+
+- `run`: gestisce il flusso principale dell'applicazione. Se viene fornito un percorso iniziale lo carica subito, altrimenti lo richiede all'utente; avvia poi il menu interattivo (query minimax, riepilogo statistiche, caricamento di nuovi dataset) e restituisce un codice di uscita (0 in caso di terminazione regolare, diverso da 0 in caso di errore).
+
+- `loadDataset(filename)`: legge un file .bz2 e aggiunge i suoi cammini al grafo attuale. Verifica prima l'estensione del file ed esegue l'inserimento su una copia temporanea del grafo: se si verifica un errore di lettura o formato, la copia viene scartata e il grafo originale resta intatto. Al termine aggiorna il grafo, forza subito il calcolo della componente connessa massimale e registra i tempi impiegati.
+
+- `runQuery(source, target)`: esegue una ricerca di cammino minimax tra source e target tramite Solver, registra l'interrogazione nello storico e restituisce il MinimaxResult ottenuto.
+
+- `randomPair()`: estrae una coppia di ASN distinti con distribuzione uniforme selezionandoli esclusivamente dalla componente connessa massimale, garantendo così che tra i due nodi esista sempre almeno un percorso.
+
+- `graph()`: accessorio in sola lettura (const) che restituisce un riferimento costante all'oggetto ASGraph corrente.
+
+- `loads()`: accessorio in sola lettura che restituisce lo storico dei caricamenti effettuati (con contatori e tempi di esecuzione).
+
+- `queries()`: accessorio in sola lettura che restituisce lo storico delle query minimax eseguite.
+
+- `hasBz2Extension(filename)`: funzione che verifica se il nome del file termina con l'estensione .bz2, restituendo true in caso affermativo e false altrimenti.
+
+- `formatPath(path)`: funzione che converte una sequenza di ASN (ASPath) in una stringa formattata leggibile pronta per la stampa.
+
+### (c) Stato Interno
+
+- `graph_`: istanza di ASGraph che conserva la topologia corrente della rete (nodi, archi e relative frequenze).
+
+- `datasetFiles_`: vettore di stringhe che elenca i percorsi dei dataset .bz2 importati nella sessione.
+
+- `loads_`: vettore che memorizza lo storico statistico di ogni caricamento effettuato (cammini aggiunti, scartati, numero di nodi/archi e tempi impiegati).
+
+- `queries_`: vettore che raccoglie lo storico di tutte le ricerche minimax eseguite tramite runQuery (coppia richiesta, risultato MinimaxResult e tempo di calcolo).
+
+- `processNanos_`: accumulatore intero che misura il tempo totale di elaborazione (somma dei tempi di caricamento dei dataset e di esecuzione delle query) in nanosecondi.
+
+- `eof_`: flag booleano che segnala la fine dello stream di input (EOF o fallimento irreversibile in lettura).
+
+### (d) Funzioni interne

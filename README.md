@@ -327,6 +327,20 @@ In particolare:
     Tracciato di uno dei cammini minimax ottimali: ASNi -> ASNi2 -> ... -> ASNj \
     Tempo di esecuzione del Solver \
 
+* l'opzione 2. dovrà chiedere in input il numero di query da effettuare.
+
+    Una volta terminata l'esecuzione dovranno essere visualizzati:
+
+    \- Analisi del batch -
+
+    Query eseguite \
+    Seme del generatore casuale \
+    Tempo medio per query \
+    Tempo minimo \
+    Tempo massimo \
+    Tempo totale \
+    Peso minimax medio \
+    Lunghezza media dei cammini piu' corti \
 
 ### 4.4 Funzionalità richieste:
 Il modulo deve:
@@ -364,6 +378,8 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `QueryRecord`: struct che contiene origine, risultato del Solver, tempo della query.
 
+- `BatchSummary`: struttura dati che raccoglie i risultati aggregati di un'esecuzione multipla di query casuali. Memorizza il numero di query richieste ed eseguite, l'esito dell'operazione, il seme del generatore, il tempo complessivo impiegato e le statistiche medie calcolate sull'intero lotto.
+
 ### (b) Interfaccia pubblica
 
 - `General(in, out, err)`: costruttore della classe che accetta flussi di input e output sostituibili (per default std::cin, std::cout e std::cerr).
@@ -386,6 +402,8 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 - `hasBz2Extension(filename)`: funzione che verifica se il nome del file termina con l'estensione .bz2, restituendo true in caso affermativo e false altrimenti.
 
 - `formatPath(path)`: funzione che converte una sequenza di ASN (ASPath) in una stringa formattata leggibile pronta per la stampa.
+
+- `runRandomQueries(count)`: è un metodo pubblico per eseguire un batch di interrogazioni casuali.
 
 ### (c) Stato Interno
 

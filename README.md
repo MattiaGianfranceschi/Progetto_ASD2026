@@ -284,7 +284,49 @@ Il modulo deve ricevere in input:
 * una o potenzialmente più coppie di ASN dei nodi su cui svolgere l'analisi.
 
 ### 4.3 Output:
-Il modulo dovrà restituire in output un'interfaccia interrogabile dall'utente (definita in seguito).
+Il modulo dovrà restituire in output un'interfaccia di accesso ai dati dell'analisi sperimentale. In particolare, l'interfaccia da linea di comando dovrà essere così composta:
+
+\- ASGraph Solver - analisi sperimentale sulla topologia delle reti di Autonomous Systems
+
+Dataset indicato: *nome file dataset* \
+Caricamento completato: *nome file dataset, se il caricamento è andato a buon fine* \
+Cammini letti: *n cammini letti* (righe scartate: *n righe scartate*)
+
+\- Analisi Strutturale del grafo -
+
+Numero nodi: *numero nodi* \
+Numero archi: *numero archi* \
+Tempi: DataLoader: *tempo di esecuzione*, ASGraph: *tempo di esecuzione*, totale: *tempo di esecuzione*
+
+\- Menu di scelta -
+
+1) Nuova query sul grafo corrente
+2) N query randomiche sul grafo corrente
+3) Carica un altro file `.bz2`
+4) Esporta le statistiche
+0) Esci
+
+In particolare:
+* l'opzione 1. dovrà a sua volta proporre le opzioni:
+
+    1) Inserimento manuale degli ASN
+    2) Inserimento randomico degli ASN (dalla componente connessa massimale)
+    0) Annulla
+
+    Una volta terminata l'esecuzione dovranno essere visualizzati:
+
+    \- Analisi della Query -
+
+    Coppia estratta: ASNi e ASNj \
+    Query tra ASNi e ASNj (casuale)
+
+    Peso del cammino minimax \
+    Numero cammini minimax (limite inferiore) \
+    Numero cammini minimax piu' corti (conteggio esatto) \
+    Lunghezza dei cammini minimax più corti \
+    Tracciato di uno dei cammini minimax ottimali: ASNi -> ASNi2 -> ... -> ASNj \
+    Tempo di esecuzione del Solver \
+
 
 ### 4.4 Funzionalità richieste:
 Il modulo deve:

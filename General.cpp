@@ -56,14 +56,91 @@ std::string cleanPath(const std::string& raw) {
     return p;
 }
 
+bool allDigits(const std::string& s) {
+    return !s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c) != 0; });
+}
+
+std::string countText(std::uint64_t count, bool saturated) {
+    std::string s = std::to_string(count);
+    if (saturated) s += " (overflow: il valore reale e' maggiore)";
+    return s;
+}
+
 }  // namespace
 
-General::General(std::istream& in, std::ostream& out) : in_(in), out_(out) {}
+General::General(std::istream& in, std::ostream& out) : in_(in), out_(out) {
+    setSeed(freshSeed());
+}
+
+std::uint64_t General::freshSeed() {
+    std::random_device rd;
+    return (static_cast<std::uint64_t>(rd()) << 32) ^ rd();
+}
+
+void General::setSeed(std::uint64_t seed) {
+    seed_ = seed;
+    rng_.seed(seed);
+}
 
 bool General::hasBz2Extension(const std::string& path) {
     static const std::string ext = ".bz2";
     if (path.size() <= ext.size()) return false;
     return toLower(path.substr(path.size() - ext.size())) == ext;
+}
+
+bool General::parseASN(const std::string& text, ASN& out, std::string& error) {
+    std::string t = trim(text);
+    if (t.size() >= 2 && (t[0] == 'A' || t[0] == 'a') && (t[1] == 'S' || t[1] == 's')) {
+        t = t.substr(2);
+    }
+    if (t.empty()) {
+        error = "valore vuoto";
+        return false;
+    }
+    unsigned long long value = 0;
+    for (char c : t) {
+        if (c < '0' || c > '9') {
+            error = "\"" + trim(text) + "\" non e' un numero valido";
+            return false;
+        }
+        value = value * 10 + static_cast<unsigned>(c - '0');
+        if (value > std::numeric_limits<ASN>::max()) {
+            error = "l'ASN supera il massimo di 32 bit (4294967295)";
+            return false;
+        }
+    }
+    if (value == 0) {
+        error = "l'ASN 0 e' riservato e non e' valido";
+        return false;
+    }
+    out = static_cast<ASN>(value);
+    return true;
+}
+
+std::string General::formatPath(const std::vector<ASN>& path) {
+    std::string s;
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        if (i) s += " -> ";
+        s += "AS" + std::to_string(path[i]);
+    }
+    return s;
+}
+
+std::string General::describeStatus(SolveStatus status, ASN source, ASN target) {
+    switch (status) {
+        case SolveStatus::Ok:
+            return "cammino trovato";
+        case SolveStatus::NoPath:
+            return "nessun percorso tra AS" + std::to_string(source) + " e AS" +
+                   std::to_string(target) + ": appartengono a componenti connesse separate";
+        case SolveStatus::InvalidASN:
+            return "ASN non valido (l'ASN 0 e' riservato)";
+        case SolveStatus::EmptyGraph:
+            return "il grafo e' vuoto: carica prima un dataset";
+        case SolveStatus::NodeNotFound:
+            return "almeno uno dei due AS non e' presente nel grafo";
+    }
+    return "esito sconosciuto";
 }
 
 // ======================================================================
@@ -146,6 +223,50 @@ LoadRecord General::loadDataset(const std::string& rawPath) {
 }
 
 // ======================================================================
+// Query
+// ======================================================================
+
+QueryRecord General::executeQuery(ASN source, ASN target, QueryOrigin origin) {
+    QueryRecord rec;
+    rec.origin = origin;
+
+    Solver solver(graph_);
+    const Clock::time_point t0 = Clock::now();
+    rec.result = solver.solve(source, target, CountVersion::Both);
+    rec.solveNanos = nanosBetween(t0, Clock::now());
+    return rec;
+}
+
+const QueryRecord& General::runQuery(ASN source, ASN target, QueryOrigin origin) {
+    queries_.push_back(executeQuery(source, target, origin));
+    return queries_.back();
+}
+
+bool General::randomPair(ASN& source, ASN& target, std::string& error) {
+    if (!hasGraph()) {
+        error = "nessun dataset caricato";
+        return false;
+    }
+    const Component& comp = graph_.largestComponent();
+    if (comp.nodes.size() < 2) {
+        error = "la componente connessa massimale ha un solo nodo: impossibile estrarre due AS distinti";
+        return false;
+    }
+
+    // Due indici distinti, uniformi, tra i nodi della componente massimale
+    // (quindi sempre ID validi di ASGraph e sempre collegati).
+    std::uniform_int_distribution<std::size_t> first(0, comp.nodes.size() - 1);
+    std::uniform_int_distribution<std::size_t> second(0, comp.nodes.size() - 2);
+    const std::size_t i = first(rng_);
+    std::size_t j = second(rng_);
+    if (j >= i) ++j;
+
+    source = graph_.asnOf(comp.nodes[i]);
+    target = graph_.asnOf(comp.nodes[j]);
+    return true;
+}
+
+// ======================================================================
 // Input da tastiera
 // ======================================================================
 
@@ -179,6 +300,56 @@ bool General::promptDatasetPath(const std::string& prompt, std::string& path) {
     }
 }
 
+bool General::promptChoice(const std::string& prompt, int lo, int hi, int& choice) {
+    while (true) {
+        out_ << prompt;
+        out_.flush();
+        std::string line;
+        if (!readLine(line)) return false;
+        const std::string t = trim(line);
+        if (allDigits(t) && t.size() <= 9) {
+            const int v = std::stoi(t);
+            if (v >= lo && v <= hi) {
+                choice = v;
+                return true;
+            }
+        }
+        out_ << "Scelta non valida: inserisci un numero tra " << lo << " e " << hi << ".\n";
+    }
+}
+
+bool General::promptASN(const std::string& label, ASN& value) {
+    while (true) {
+        out_ << label << " (q per annullare): ";
+        out_.flush();
+        std::string line;
+        if (!readLine(line)) return false;
+        const std::string t = trim(line);
+        if (t == "q" || t == "Q") return false;
+
+        ASN asn = 0;
+        std::string err;
+        if (!parseASN(t, asn, err)) {
+            out_ << "Input non valido: " << err << ". Riprova.\n";
+            continue;
+        }
+        NodeId id = 0;
+        if (!graph_.findNode(asn, id)) {
+            out_ << "AS" << asn << " non e' presente nel grafo. Riprova.\n";
+            continue;
+        }
+        value = asn;
+        return true;
+    }
+}
+
+bool General::requireGraph(const std::string& action) {
+    if (hasGraph()) return true;
+    out_ << "Operazione non disponibile (" << action
+         << "): nessun dataset caricato, il grafo e' vuoto. Carica prima un dataset (opzione 3).\n";
+    return false;
+}
+
 // ======================================================================
 // Interfaccia
 // ======================================================================
@@ -202,16 +373,93 @@ void General::printDatasetInfo(const LoadRecord& rec) {
          << ", totale " << formatNanos(rec.totalNanos) << "\n";
 }
 
+void General::printMenu() {
+    out_ << "\n- Menu di scelta -\n\n"
+         << "1) Nuova query sul grafo corrente\n"
+         << "2) N query randomiche sul grafo corrente\n"
+         << "3) Carica un altro file .bz2\n"
+         << "4) Esporta le statistiche\n"
+         << "0) Esci\n";
+}
+
+void General::printQuery(const QueryRecord& rec) {
+    const MinimaxResult& r = rec.result;
+    const bool random = rec.origin == QueryOrigin::Random;
+    out_ << "\n- Analisi della Query -\n\n"
+         << (random ? "Coppia estratta: " : "Coppia inserita: ") << "AS" << r.source << " e AS" << r.target << "\n"
+         << "Query tra AS" << r.source << " e AS" << r.target << (random ? " (casuale)" : " (manuale)") << "\n\n";
+    if (!r.ok()) {
+        out_ << "Esito: " << describeStatus(r.status, r.source, r.target) << "\n"
+             << "Tempo di esecuzione del Solver: " << formatNanos(rec.solveNanos) << "\n";
+        return;
+    }
+    out_ << "Peso del cammino minimax: " << r.weight << "\n"
+         << "Numero cammini minimax (limite inferiore): " << countText(r.classicCount, r.classicCountSaturated) << "\n"
+         << "Numero cammini minimax piu' corti (conteggio esatto): "
+         << countText(r.minLengthCount, r.minLengthCountSaturated) << "\n"
+         << "Lunghezza dei cammini minimax più corti: " << r.minLength << " nodi\n"
+         << "Tracciato di uno dei cammini minimax ottimali: " << formatPath(r.minLengthPath) << "\n"
+         << "Tempo di esecuzione del Solver: " << formatNanos(rec.solveNanos) << "\n";
+}
+
+void General::queryFlow() {
+    if (!requireGraph("query del Solver")) return;
+    out_ << "\n1) Inserimento manuale degli ASN\n"
+         << "2) Inserimento randomico degli ASN (dalla componente connessa massimale)\n"
+         << "0) Annulla\n";
+    int choice = 0;
+    if (!promptChoice("Scelta: ", 0, 2, choice) || choice == 0) return;
+
+    ASN source = 0, target = 0;
+    QueryOrigin origin = QueryOrigin::Manual;
+    if (choice == 1) {
+        if (!promptASN("ASN sorgente", source) || !promptASN("ASN destinazione", target)) {
+            out_ << "Query annullata.\n";
+            return;
+        }
+    } else {
+        std::string err;
+        if (!randomPair(source, target, err)) {
+            out_ << "ERRORE: " << err << "\n";
+            return;
+        }
+        origin = QueryOrigin::Random;
+    }
+    printQuery(runQuery(source, target, origin));
+}
+
+void General::mainMenu() {
+    while (!eof_) {
+        printMenu();
+        int choice = 0;
+        if (!promptChoice("Scelta: ", 0, 4, choice)) return;
+        switch (choice) {
+            case 0:
+                out_ << "Arrivederci.\n";
+                return;
+            case 1: queryFlow(); break;
+            default:
+                out_ << "Funzione non ancora disponibile.\n";
+                break;
+        }
+    }
+}
+
 int General::run(const std::string& initialFile) {
     printBanner();
 
     std::string path = cleanPath(initialFile);
     if (path.empty()) {
+        out_ << "Premi invio senza scrivere nulla per passare al menu senza dataset.\n";
         if (!promptDatasetPath("Nessun dataset rilevato. Inserisci il percorso del file .bz2: ", path)) {
-            if (!eof_) out_ << "Nessun dataset caricato.\n";
-            return 0;
+            path.clear();
+            if (!eof_) out_ << "Nessun dataset caricato: usa l'opzione 3 del menu per caricarne uno.\n";
         }
     }
-    printDatasetInfo(loadDataset(path));
+    if (!path.empty()) {
+        printDatasetInfo(loadDataset(path));
+    }
+
+    mainMenu();
     return 0;
 }

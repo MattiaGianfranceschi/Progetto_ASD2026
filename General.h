@@ -37,8 +37,30 @@ struct QueryRecord {
     std::int64_t solveNanos = 0;     // tempo di Solver::solve (entrambe le versioni)
 };
 
+struct BatchSummary {
+    bool ok = false;
+    std::string error;
+    std::size_t requested = 0;
+    std::size_t completed = 0;           // query eseguite
+    std::size_t found = 0;               // query andate a buon fine (con un cammino)
+    std::size_t classicSaturated = 0;    // conteggi della versione 1 andati in overflow
+    std::size_t minLengthSaturated = 0;  // idem per la versione 2
+    std::int64_t totalNanos = 0;
+    std::int64_t minNanos = 0;
+    std::int64_t maxNanos = 0;
+    double avgNanos = 0;                 // tempo medio per query
+    double avgWeight = 0;                // peso minimax medio (query con cammino)
+    double avgMinLength = 0;             // lunghezza media dei cammini piu' corti (nodi)
+    std::uint64_t seed = 0;              // seme del generatore casuale usato dal batch
+    std::size_t componentSize = 0;       // nodi tra cui sono state estratte le coppie
+};
+
 class General {
 public:
+
+    // Limite al numero di query di un batch.
+    static constexpr std::size_t kMaxBatchQueries = 1000000;
+
     explicit General(std::istream& in = std::cin, std::ostream& out = std::cout);
 
     General(const General&) = delete;
@@ -54,6 +76,8 @@ public:
     // connessa massimale (cosi' esiste sempre un cammino).
     bool randomPair(ASN& source, ASN& target, std::string& error);
 
+    BatchSummary runRandomQueries(std::size_t n, bool showProgress = false);
+
     // Seme del generatore casuale.
     void setSeed(std::uint64_t seed);
     std::uint64_t seed() const noexcept { return seed_; }
@@ -63,6 +87,7 @@ public:
     const std::vector<std::string>& datasetFiles() const noexcept { return datasetFiles_; }
     const std::vector<LoadRecord>& loads() const noexcept { return loads_; }
     const std::vector<QueryRecord>& queries() const noexcept { return queries_; }
+    const std::vector<BatchSummary>& batches() const noexcept { return batches_; }
 
     static bool hasBz2Extension(const std::string& path);
     
@@ -83,6 +108,7 @@ private:
     bool promptChoice(const std::string& prompt, int lo, int hi, int& choice);
     bool promptDatasetPath(const std::string& prompt, std::string& path);
     bool promptASN(const std::string& label, ASN& value);
+    bool promptCount(const std::string& prompt, std::size_t maxValue, std::size_t& value);
     bool requireGraph(const std::string& action);
 
     void printBanner();
@@ -90,7 +116,9 @@ private:
     void printMenu();
     void mainMenu();
     void queryFlow();
+    void batchFlow();
     void printQuery(const QueryRecord& record);
+    void printBatch(const BatchSummary& summary);
 
     std::istream& in_;
     std::ostream& out_;
@@ -100,6 +128,7 @@ private:
     std::vector<std::string> datasetFiles_;
     std::vector<LoadRecord> loads_;
     std::vector<QueryRecord> queries_;
+    std::vector<BatchSummary> batches_;
 
     std::mt19937_64 rng_;
     std::uint64_t seed_ = 0;

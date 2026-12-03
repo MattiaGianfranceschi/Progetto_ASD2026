@@ -66,6 +66,12 @@ std::string countText(std::uint64_t count, bool saturated) {
     return s;
 }
 
+std::string decimals(double value) {
+    std::ostringstream o;
+    o << std::fixed << std::setprecision(3) << value;
+    return o.str();
+}
+
 }  // namespace
 
 General::General(std::istream& in, std::ostream& out) : in_(in), out_(out) {
@@ -266,6 +272,66 @@ bool General::randomPair(ASN& source, ASN& target, std::string& error) {
     return true;
 }
 
+BatchSummary General::runRandomQueries(std::size_t n, bool showProgress) {
+    BatchSummary summary;
+    summary.requested = n;
+    summary.seed = seed_;
+
+    if (!hasGraph()) {
+        summary.error = "nessun dataset caricato";
+        return summary;
+    }
+    if (n == 0 || n > kMaxBatchQueries) {
+        summary.error = "il numero di query deve essere tra 1 e " + std::to_string(kMaxBatchQueries);
+        return summary;
+    }
+    const Component& comp = graph_.largestComponent();
+    if (comp.nodes.size() < 2) {
+        summary.error = "la componente connessa massimale ha un solo nodo: impossibile estrarre due AS distinti";
+        return summary;
+    }
+    summary.componentSize = comp.nodes.size();
+
+    // Il batch riparte dal seme riportato: con lo stesso seme ripete le stesse coppie.
+    rng_.seed(seed_);
+
+    summary.minNanos = std::numeric_limits<std::int64_t>::max();
+    double weightSum = 0, lengthSum = 0;
+    const std::size_t step = std::max<std::size_t>(1, n / 10);
+    for (std::size_t i = 0; i < n; ++i) {
+        ASN a = 0, b = 0;
+        std::string err;
+        randomPair(a, b, err);  // gia' verificato sopra: non puo' fallire
+        const QueryRecord q = executeQuery(a, b, QueryOrigin::Random);
+
+        summary.totalNanos += q.solveNanos;
+        summary.minNanos = std::min(summary.minNanos, q.solveNanos);
+        summary.maxNanos = std::max(summary.maxNanos, q.solveNanos);
+        if (q.result.ok()) {
+            ++summary.found;
+            weightSum += static_cast<double>(q.result.weight);
+            lengthSum += static_cast<double>(q.result.minLength);
+            if (q.result.classicCountSaturated) ++summary.classicSaturated;
+            if (q.result.minLengthCountSaturated) ++summary.minLengthSaturated;
+        }
+        if (showProgress && n >= 1000 && (i + 1) % step == 0) {
+            out_ << "  ... " << (i + 1) << "/" << n << " query\n";
+            out_.flush();
+        }
+    }
+
+    summary.ok = true;
+    summary.completed = n;
+    summary.avgNanos = static_cast<double>(summary.totalNanos) / static_cast<double>(n);
+    if (summary.found > 0) {
+        summary.avgWeight = weightSum / static_cast<double>(summary.found);
+        summary.avgMinLength = lengthSum / static_cast<double>(summary.found);
+    }
+    batches_.push_back(summary);
+    seed_ = freshSeed();  // il prossimo batch parte da un seme nuovo
+    return summary;
+}
+
 // ======================================================================
 // Input da tastiera
 // ======================================================================
@@ -343,6 +409,25 @@ bool General::promptASN(const std::string& label, ASN& value) {
     }
 }
 
+bool General::promptCount(const std::string& prompt, std::size_t maxValue, std::size_t& value) {
+    while (true) {
+        out_ << prompt;
+        out_.flush();
+        std::string line;
+        if (!readLine(line)) return false;
+        const std::string t = trim(line);
+        if (t == "q" || t == "Q") return false;
+        if (allDigits(t) && t.size() <= 9) {
+            const std::size_t v = static_cast<std::size_t>(std::stoul(t));
+            if (v >= 1 && v <= maxValue) {
+                value = v;
+                return true;
+            }
+        }
+        out_ << "Valore non valido: inserisci un intero tra 1 e " << maxValue << ".\n";
+    }
+}
+
 bool General::requireGraph(const std::string& action) {
     if (hasGraph()) return true;
     out_ << "Operazione non disponibile (" << action
@@ -402,6 +487,22 @@ void General::printQuery(const QueryRecord& rec) {
          << "Tempo di esecuzione del Solver: " << formatNanos(rec.solveNanos) << "\n";
 }
 
+void General::printBatch(const BatchSummary& b) {
+    out_ << "\n- Analisi del batch -\n\n"
+         << "Query eseguite: " << b.completed << "\n"
+         << "Seme del generatore casuale: " << b.seed << "\n"
+         << "Tempo medio per query: " << formatNanos(static_cast<std::int64_t>(b.avgNanos)) << "\n"
+         << "Tempo minimo: " << formatNanos(b.minNanos) << "\n"
+         << "Tempo massimo: " << formatNanos(b.maxNanos) << "\n"
+         << "Tempo totale: " << formatNanos(b.totalNanos) << "\n"
+         << "Peso minimax medio: " << decimals(b.avgWeight) << "\n"
+         << "Lunghezza media dei cammini piu' corti: " << decimals(b.avgMinLength) << "\n";
+    if (b.classicSaturated > 0 || b.minLengthSaturated > 0) {
+        out_ << "Conteggi in overflow: limite inferiore in " << b.classicSaturated
+             << " query, conteggio esatto in " << b.minLengthSaturated << " query\n";
+    }
+}
+
 void General::queryFlow() {
     if (!requireGraph("query del Solver")) return;
     out_ << "\n1) Inserimento manuale degli ASN\n"
@@ -428,6 +529,22 @@ void General::queryFlow() {
     printQuery(runQuery(source, target, origin));
 }
 
+void General::batchFlow() {
+    if (!requireGraph("query randomiche")) return;
+    std::size_t n = 0;
+    if (!promptCount("Numero di query da eseguire (1-" + std::to_string(kMaxBatchQueries) + ", q per annullare): ",
+                     kMaxBatchQueries, n)) {
+        out_ << "Operazione annullata.\n";
+        return;
+    }
+    const BatchSummary summary = runRandomQueries(n, true);
+    if (!summary.ok) {
+        out_ << "ERRORE: " << summary.error << "\n";
+        return;
+    }
+    printBatch(summary);
+}
+
 void General::mainMenu() {
     while (!eof_) {
         printMenu();
@@ -438,6 +555,7 @@ void General::mainMenu() {
                 out_ << "Arrivederci.\n";
                 return;
             case 1: queryFlow(); break;
+            case 2: batchFlow(); break;
             default:
                 out_ << "Funzione non ancora disponibile.\n";
                 break;

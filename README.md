@@ -370,7 +370,8 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `run`: gestisce il flusso principale dell'applicazione. Se viene fornito un percorso iniziale lo carica subito, altrimenti lo richiede all'utente; avvia poi il menu interattivo (query minimax, riepilogo statistiche, caricamento di nuovi dataset) e restituisce un codice di uscita (0 in caso di terminazione regolare, diverso da 0 in caso di errore).
 
-- `loadDataset(filename)`: legge un file .bz2 e aggiunge i suoi cammini al grafo attuale. Verifica prima l'estensione del file ed esegue l'inserimento su una copia temporanea del grafo: se si verifica un errore di lettura o formato, la copia viene scartata e il grafo originale resta intatto. Al termine aggiorna il grafo, forza subito il calcolo della componente connessa massimale e registra i tempi impiegati.
+- `loadDataset(filename)`: carica un file .bz2 e ne aggiunge i cammini al grafo attuale (DataLoader
+-> ASGraph, un vettore alla volta). Verifica prima l'estensione del file ed esegue l'inserimento su una copia temporanea del grafo: se si verifica un errore di lettura o formato, la copia viene scartata e il grafo originale resta intatto. Al termine aggiorna il grafo, forza subito il calcolo della componente connessa massimale e registra i tempi impiegati.
 
 - `runQuery(source, target)`: esegue una ricerca di cammino minimax tra source e target tramite Solver, registra l'interrogazione nello storico e restituisce il MinimaxResult ottenuto.
 

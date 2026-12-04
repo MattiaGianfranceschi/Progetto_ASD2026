@@ -117,6 +117,7 @@ private:
     void mainMenu();
     void queryFlow();
     void batchFlow();
+    void loadFlow();
     void printQuery(const QueryRecord& record);
     void printBatch(const BatchSummary& summary);
 

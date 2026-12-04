@@ -545,6 +545,24 @@ void General::batchFlow() {
     printBatch(summary);
 }
 
+void General::loadFlow() {
+    std::string path;
+    if (!promptDatasetPath("Inserisci il percorso del nuovo file .bz2 (invio vuoto per annullare): ", path)) {
+        out_ << "Operazione annullata.\n";
+        return;
+    }
+    const LoadRecord rec = loadDataset(path);
+    if (!rec.ok) {
+        out_ << "ERRORE nel caricamento di " << rec.file << ": " << rec.error
+             << "\nIl grafo corrente non e' stato modificato.\n";
+        return;
+    }
+    // Grafo aggiornato: si ripropone l'interfaccia da capo.
+    out_ << "\n";
+    printBanner();
+    printDatasetInfo(rec);
+}
+
 void General::mainMenu() {
     while (!eof_) {
         printMenu();
@@ -556,6 +574,7 @@ void General::mainMenu() {
                 return;
             case 1: queryFlow(); break;
             case 2: batchFlow(); break;
+            case 3: loadFlow(); break;
             default:
                 out_ << "Funzione non ancora disponibile.\n";
                 break;

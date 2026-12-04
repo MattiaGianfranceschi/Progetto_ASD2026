@@ -344,6 +344,58 @@ In particolare:
 
 * l'opzione 3. dovrà chiedere il percorso file del nuovo dataset e poi, dopo che il grafo è stato aggiornato, riproporre l'interfaccia da capo.
 
+* l'opzione 4. dovrà chiedere all'utente il nome con cui salvare i file in esportazione: *name*. Successivamente creare 4 file:
+    * *name*_summary.txt con struttura:
+    
+        dataset_files: *files di dataset caricati* \
+        paths_read: *numero di cammini letti* \
+        paths_added: *numero di cammini aggiunti al grafo* \
+        paths_rejected: *numero di cammini rifiutati* \
+        lines_skipped: *numero di righe del dataset saltate* \
+        nodes: *numero di nodi nel grafo* \
+        edges: *numero di archi nel grafo* \
+        largest_component_nodes: *numero di nodi nella componente connessa massimale* \
+        largest_component_edges: *numero di archi nella componente connessa massimale* \
+        queries_single: *numero di queries singole avviate* \
+        queries_batch: *numero di batches di queries avviati*
+
+    * *name*_graph.txt che rappresenta il grafo nella sua interezza. Deve avere il seguente formato per ogni riga:
+
+        `ASNi | ASNj | peso dell'arco ASNi-ASNj`
+
+    * *name*_queries.txt con struttura:
+
+        \- Query numero *k* - (per la k-esima query singola)
+
+        Origine dei nodi: (*random/manuale*) \
+        Source: *ASNi* \
+        Target: *ASNj* \
+        Esito della query: (*positivo/errore*) \
+        Peso cammino minimax ottimale: \
+        Numero cammini minimax ottimali (limite inferiore): \
+        Numero cammini minimax ottimali più corti: \
+        Path di un cammino minimax ottimale più corto: *ASNi -> ... -> ASNj*
+
+        \- Batch numero *l* - (per la l-esima batch di queries)
+        
+        Query eseguite: \
+        Query andate a buon fine: \
+        Seme del generatore casuale: \
+        Tempo medio per query: \
+        Tempo minimo: \
+        Tempo massimo: \
+        Tempo totale: \
+        Peso minimax medio: \
+        Lunghezza media dei cammini piu' corti:
+    
+    * *name*_timings.txt con struttura:
+        
+        Tempo di esecuzione di DataLoader:
+        Tempo di esecuzione di ASGraph:
+        Tempo di esecuzione di Solver nella query numero *i*:
+        Tempo totale di esecuzione:
+
+
 ### 4.4 Funzionalità richieste:
 Il modulo deve:
 * Gestire l'input: sarà necessario controllare se l'utente ha avviato il programma fornendo un file (ad esempio digitando nel terminale `./ASGraph_Solver dataset.bz2`). Se l'utente lancia il programma "a vuoto" (solo `./ASGraph_Solver`), **General** dovrà rilevare l'assenza del parametro e attivare la modalità interattiva, stampando a schermo una richiesta come: "`Nessun dataset rilevato. Inserisci il percorso del file .bz2: `", richiedendo quindi all'utente di inserire un percorso file nel quale si trova il file `.bz2`.
@@ -382,6 +434,10 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `BatchSummary`: struttura dati che raccoglie i risultati aggregati di un'esecuzione multipla di query casuali. Memorizza il numero di query richieste ed eseguite, l'esito dell'operazione, il seme del generatore, il tempo complessivo impiegato e le statistiche medie calcolate sull'intero lotto.
 
+- `NetworkStats`: struttura dati che raccoglie le metriche topologiche e strutturali aggregate della rete corrente (`graph_`), tra cui il numero totale di nodi e archi, le statistiche sui gradi dei nodi, i pesi minimo/medio/massimo degli archi e le dimensioni della componente connessa massimale.
+
+- `ExportResult`: struttura dati restituita dall'operazione di esportazione. Memorizza l'esito booleano (ok), l'eventuale messaggio di errore (error), il prefisso adottato e i percorsi dei quattro file generati su disco.
+
 ### (b) Interfaccia pubblica
 
 - `General(in, out, err)`: costruttore della classe che accetta flussi di input e output sostituibili (per default std::cin, std::cout e std::cerr).
@@ -406,6 +462,10 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 - `formatPath(path)`: funzione che converte una sequenza di ASN (ASPath) in una stringa formattata leggibile pronta per la stampa.
 
 - `runRandomQueries(count)`: è un metodo pubblico per eseguire un batch di interrogazioni casuali.
+
+- `computeStats()`: ispeziona graph_ e la sua componente connessa massimale per calcolare e restituire un'istanza di NetworkStats popolata con tutte le statistiche strutturali della rete.
+
+- `exportStats(prefix)`: esporta su disco lo stato del grafo e della sessione creando 4 file a partire dal prefisso fornito (<prefisso>_summary.txt, <prefisso>_graph.txt, <prefisso>_queries.txt, <prefisso>_timings.txt). Verifica preliminarmente che il grafo non sia vuoto e che il prefisso sia valido, scrive ciascun file controllando lo stato degli stream di output per intercettare eventuali errori di I/O e restituisce il corrispondente ExportResult.   
 
 ### (c) Stato Interno
 

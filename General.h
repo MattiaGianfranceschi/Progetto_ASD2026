@@ -55,6 +55,20 @@ struct BatchSummary {
     std::size_t componentSize = 0;       // nodi tra cui sono state estratte le coppie
 };
 
+struct ExportResult {
+    bool ok = false;
+    std::string error;
+    std::vector<std::string> files;      // file scritti
+};
+
+struct NetworkStats {
+    std::size_t numNodes = 0;
+    std::size_t numEdges = 0;
+    std::size_t largestComponentSize = 0;   // nodi della componente massimale
+    std::size_t largestComponentEdges = 0;
+    Weight largestComponentWeight = 0;      // somma delle frequenze dei suoi archi
+};
+
 class General {
 public:
 
@@ -70,6 +84,9 @@ public:
 
     LoadRecord loadDataset(const std::string& path);
 
+    const NetworkStats& computeStats();
+    bool statsValid() const noexcept { return statsValid_; }
+
     const QueryRecord& runQuery(ASN source, ASN target, QueryOrigin origin = QueryOrigin::Manual);
 
     // Estrae due AS distinti, uniformemente, tra i nodi della componente
@@ -78,6 +95,8 @@ public:
 
     BatchSummary runRandomQueries(std::size_t n, bool showProgress = false);
 
+    ExportResult exportStats(const std::string& name);
+    
     // Seme del generatore casuale.
     void setSeed(std::uint64_t seed);
     std::uint64_t seed() const noexcept { return seed_; }
@@ -88,6 +107,8 @@ public:
     const std::vector<LoadRecord>& loads() const noexcept { return loads_; }
     const std::vector<QueryRecord>& queries() const noexcept { return queries_; }
     const std::vector<BatchSummary>& batches() const noexcept { return batches_; }
+    const NetworkStats& stats() const noexcept { return stats_; }
+    std::int64_t processNanos() const noexcept { return processNanos_; }
 
     static bool hasBz2Extension(const std::string& path);
     
@@ -118,6 +139,7 @@ private:
     void queryFlow();
     void batchFlow();
     void loadFlow();
+    void exportFlow();
     void printQuery(const QueryRecord& record);
     void printBatch(const BatchSummary& summary);
 
@@ -130,6 +152,11 @@ private:
     std::vector<LoadRecord> loads_;
     std::vector<QueryRecord> queries_;
     std::vector<BatchSummary> batches_;
+
+    NetworkStats stats_;
+    bool statsValid_ = false;
+
+    std::int64_t processNanos_ = 0;
 
     std::mt19937_64 rng_;
     std::uint64_t seed_ = 0;

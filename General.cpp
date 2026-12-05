@@ -7,6 +7,10 @@
 #include <memory>
 #include <sstream>
 #include <utility>
+#include <fstream>
+#include <functional>
+#include <limits>
+#include <tuple>
 
 namespace {
 
@@ -70,6 +74,15 @@ std::string decimals(double value) {
     std::ostringstream o;
     o << std::fixed << std::setprecision(3) << value;
     return o.str();
+}
+
+std::string plainPath(const std::vector<ASN>& path) {
+    std::string s;
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        if (i) s += " -> ";
+        s += std::to_string(path[i]);
+    }
+    return s;
 }
 
 }  // namespace
@@ -223,9 +236,32 @@ LoadRecord General::loadDataset(const std::string& rawPath) {
     rec.edgesAfter = graph_.numEdges();
     rec.totalNanos = nanosBetween(start, Clock::now());
 
+    statsValid_ = false;
     datasetFiles_.push_back(rec.file);
     loads_.push_back(rec);
+    processNanos_ += rec.totalNanos;
     return rec;
+}
+
+// ======================================================================
+// Statistiche di rete
+// ======================================================================
+
+const NetworkStats& General::computeStats() {
+    if (statsValid_) return stats_;
+
+    NetworkStats s;
+    s.numNodes = graph_.numNodes();
+    s.numEdges = graph_.numEdges();
+    if (s.numNodes > 0) {
+        const Component& c = graph_.largestComponent();
+        s.largestComponentSize = c.nodes.size();
+        s.largestComponentEdges = c.edgeCount;
+        s.largestComponentWeight = c.totalWeight;
+    }
+    stats_ = std::move(s);
+    statsValid_ = true;
+    return stats_;
 }
 
 // ======================================================================
@@ -240,6 +276,7 @@ QueryRecord General::executeQuery(ASN source, ASN target, QueryOrigin origin) {
     const Clock::time_point t0 = Clock::now();
     rec.result = solver.solve(source, target, CountVersion::Both);
     rec.solveNanos = nanosBetween(t0, Clock::now());
+    processNanos_ += rec.solveNanos;
     return rec;
 }
 
@@ -330,6 +367,148 @@ BatchSummary General::runRandomQueries(std::size_t n, bool showProgress) {
     batches_.push_back(summary);
     seed_ = freshSeed();  // il prossimo batch parte da un seme nuovo
     return summary;
+}
+
+// ======================================================================
+// Esportazione
+// ======================================================================
+
+ExportResult General::exportStats(const std::string& rawName) {
+    ExportResult res;
+    if (!hasGraph()) {
+        res.error = "nessun dataset caricato: niente da esportare";
+        return res;
+    }
+    const NetworkStats& s = computeStats();
+
+    std::string prefix = cleanPath(rawName);
+    if (prefix.size() > 4 && toLower(prefix.substr(prefix.size() - 4)) == ".txt") {
+        prefix.erase(prefix.size() - 4);
+    }
+    if (prefix.empty()) prefix = "analisi";
+
+    auto writeFile = [&](const std::string& suffix, const std::function<void(std::ostream&)>& body) {
+        const std::string name = prefix + suffix;
+        std::ofstream f(name.c_str());
+        if (!f) {
+            res.error = "impossibile creare il file " + name;
+            return false;
+        }
+        body(f);
+        f.flush();
+        if (!f) {
+            res.error = "errore di scrittura sul file " + name;
+            return false;
+        }
+        res.files.push_back(name);
+        return true;
+    };
+
+    // --- <nome>_summary.txt ---
+    if (!writeFile("_summary.txt", [&](std::ostream& f) {
+            std::string files;
+            std::size_t read = 0, added = 0, rejected = 0, skipped = 0;
+            for (const LoadRecord& l : loads_) {
+                if (!files.empty()) files += ", ";
+                files += l.file;
+                read += l.pathsRead;
+                added += l.pathsAdded;
+                rejected += l.pathsRejected;
+                skipped += l.linesSkipped;
+            }
+            f << "dataset_files: " << files << "\n"
+              << "paths_read: " << read << "\n"
+              << "paths_added: " << added << "\n"
+              << "paths_rejected: " << rejected << "\n"
+              << "lines_skipped: " << skipped << "\n"
+              << "nodes: " << s.numNodes << "\n"
+              << "edges: " << s.numEdges << "\n"
+              << "largest_component_nodes: " << s.largestComponentSize << "\n"
+              << "largest_component_edges: " << s.largestComponentEdges << "\n"
+              << "queries_single: " << queries_.size() << "\n"
+              << "queries_batch: " << batches_.size() << "\n";
+        })) {
+        return res;
+    }
+
+    // --- <nome>_graph.txt: un arco per riga, ordinati per ASN ---
+    if (!writeFile("_graph.txt", [&](std::ostream& f) {
+            std::vector<std::tuple<ASN, ASN, Weight>> edges;
+            edges.reserve(graph_.numEdges());
+            for (NodeId u = 0; u < graph_.numNodes(); ++u) {
+                for (const Edge& e : graph_.neighbors(u)) {
+                    const ASN a = graph_.asnOf(u), b = graph_.asnOf(e.to);
+                    if (a < b) edges.emplace_back(a, b, e.weight);  // ogni arco una sola volta
+                }
+            }
+            std::sort(edges.begin(), edges.end());
+            for (const auto& e : edges) {
+                f << std::get<0>(e) << " | " << std::get<1>(e) << " | " << std::get<2>(e) << "\n";
+            }
+        })) {
+        return res;
+    }
+
+    // --- <nome>_queries.txt ---
+    if (!writeFile("_queries.txt", [&](std::ostream& f) {
+            if (queries_.empty() && batches_.empty()) f << "Nessuna query eseguita.\n";
+            for (std::size_t i = 0; i < queries_.size(); ++i) {
+                const QueryRecord& q = queries_[i];
+                const MinimaxResult& r = q.result;
+                f << "- Query numero " << (i + 1) << " -\n\n"
+                  << "Origine dei nodi: " << (q.origin == QueryOrigin::Random ? "random" : "manuale") << "\n"
+                  << "Source: " << r.source << "\n"
+                  << "Target: " << r.target << "\n"
+                  << "Esito della query: " << (r.ok() ? "positivo" : "errore") << "\n";
+                if (r.ok()) {
+                    f << "Peso cammino minimax ottimale: " << r.weight << "\n"
+                      << "Numero cammini minimax ottimali (limite inferiore): "
+                      << countText(r.classicCount, r.classicCountSaturated) << "\n"
+                      << "Numero cammini minimax ottimali più corti: "
+                      << countText(r.minLengthCount, r.minLengthCountSaturated) << "\n"
+                      << "Path di un cammino minimax ottimale più corto: " << plainPath(r.minLengthPath) << "\n";
+                } else {
+                    f << "Motivo dell'errore: " << describeStatus(r.status, r.source, r.target) << "\n";
+                }
+                f << "\n";
+            }
+            for (std::size_t i = 0; i < batches_.size(); ++i) {
+                const BatchSummary& b = batches_[i];
+                f << "- Batch numero " << (i + 1) << " -\n\n"
+                  << "Query eseguite: " << b.completed << "\n"
+                  << "Query andate a buon fine: " << b.found << "\n"
+                  << "Seme del generatore casuale: " << b.seed << "\n"
+                  << "Tempo medio per query: " << formatNanos(static_cast<std::int64_t>(b.avgNanos)) << "\n"
+                  << "Tempo minimo: " << formatNanos(b.minNanos) << "\n"
+                  << "Tempo massimo: " << formatNanos(b.maxNanos) << "\n"
+                  << "Tempo totale: " << formatNanos(b.totalNanos) << "\n"
+                  << "Peso minimax medio: " << decimals(b.avgWeight) << "\n"
+                  << "Lunghezza media dei cammini piu' corti: " << decimals(b.avgMinLength) << "\n\n";
+            }
+        })) {
+        return res;
+    }
+
+    // --- <nome>_timings.txt ---
+    if (!writeFile("_timings.txt", [&](std::ostream& f) {
+            std::int64_t loaderNanos = 0, graphNanos = 0;
+            for (const LoadRecord& l : loads_) {
+                loaderNanos += l.loaderNanos;
+                graphNanos += l.graphNanos;
+            }
+            f << "Tempo di esecuzione di DataLoader: " << formatNanos(loaderNanos) << "\n"
+              << "Tempo di esecuzione di ASGraph: " << formatNanos(graphNanos) << "\n";
+            for (std::size_t i = 0; i < queries_.size(); ++i) {
+                f << "Tempo di esecuzione di Solver nella query numero " << (i + 1) << ": "
+                  << formatNanos(queries_[i].solveNanos) << "\n";
+            }
+            f << "Tempo totale di esecuzione: " << formatNanos(processNanos_) << "\n";
+        })) {
+        return res;
+    }
+
+    res.ok = true;
+    return res;
 }
 
 // ======================================================================
@@ -563,6 +742,21 @@ void General::loadFlow() {
     printDatasetInfo(rec);
 }
 
+void General::exportFlow() {
+    if (!requireGraph("esportazione delle statistiche")) return;
+    out_ << "Nome con cui salvare i file di esportazione (invio vuoto = analisi): ";
+    out_.flush();
+    std::string line;
+    if (!readLine(line)) return;
+    const ExportResult res = exportStats(line);
+    if (!res.ok) {
+        out_ << "ERRORE nell'esportazione: " << res.error << "\n";
+        return;
+    }
+    out_ << "Esportazione completata. File creati:\n";
+    for (const std::string& f : res.files) out_ << "  " << f << "\n";
+}
+
 void General::mainMenu() {
     while (!eof_) {
         printMenu();
@@ -575,9 +769,7 @@ void General::mainMenu() {
             case 1: queryFlow(); break;
             case 2: batchFlow(); break;
             case 3: loadFlow(); break;
-            default:
-                out_ << "Funzione non ancora disponibile.\n";
-                break;
+            case 4: exportFlow(); break;
         }
     }
 }

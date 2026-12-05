@@ -99,9 +99,10 @@ Il modulo dovrà restituire in output un Grafo, con interfaccia interrogabile da
 Il modulo deve:
 * Mappare gli ASN in input in interi consecutivi tramite tabelle hash per evitare sprechi di memoria.
 * Creare un grafo non orientato tramite liste di adiacenza, dove c'è un arco tra i nodi `ASNi` e `ASNj` se e solo se la sequenza `ASNi|ASNj` è presente nei path AS.
-* Assegnare un peso ad ogni arco presente nel grafo: l'arco `ASNi - ASNj` ha peso `x`, dove `x` è la frequenza dell'apparizione della sequenza `ASNi|ASNj` o `ASNj|ASNi` nei path AS.
-* Aggiornare in maniera dinamica il grafo, dunque ad ogni inserimento di nodi è necessario aggiornare la frequenza degli archi interessati.
-* Individuare la componente connessa massimale all'interno del grafo.
+* Assegnare un peso ad ogni arco presente nel grafo: l'arco `ASNi - ASNj` ha peso `x`, dove `x` è la frequenza dell'apparizione della sequenza `ASNi|ASNj` o `ASNj|ASNi` nei path AS
+* Aggiornare in maniera dinamica il grafo, dunque ad ogni inserimento di nodi è necessario aggiornare la frequenza degli archi interessati
+* Individuare la componente connessa massimale all'interno del grafo
+* Calcolare e conservare le informazioni strutturali del grafo, ovvero numero di nodi, numero di archi e il numero di archi presenti per ogni peso possibile (ovvero per ogni n intero positivo, quanti archi ASNi|ASNj ci sono con peso n).
 
 ### 2.4 Strutture dati, librerie e algoritmi necessari:
 * Tabella hash per la mappatura degli ASN.
@@ -344,7 +345,7 @@ In particolare:
 
 * l'opzione 3. dovrà chiedere il percorso file del nuovo dataset e poi, dopo che il grafo è stato aggiornato, riproporre l'interfaccia da capo.
 
-* l'opzione 4. dovrà chiedere all'utente il nome con cui salvare i file in esportazione: *name*. Successivamente creare 4 file:
+* l'opzione 4. dovrà chiedere all'utente il nome con cui salvare i file in esportazione: *name*. Successivamente creare 5 file:
     * *name*_summary.txt con struttura:
     
         dataset_files: *files di dataset caricati* \
@@ -362,6 +363,10 @@ In particolare:
     * *name*_graph.txt che rappresenta il grafo nella sua interezza. Deve avere il seguente formato per ogni riga:
 
         `ASNi | ASNj | peso dell'arco ASNi-ASNj`
+
+    * *name*_distribution.txt dove viene riportata la distribuzione della frequenza degli archi in ordine crescente (da 1 a *max*, dove *max* è il massimo tra i pesi degli archi presenti nel grafo). Deve avere il seguente formato per ogni riga:
+
+        `peso n | numero di archi con peso n`
 
     * *name*_queries.txt con struttura:
 
@@ -402,13 +407,17 @@ Il modulo deve:
 * Avviare **DataLoader** passandogli il file `.bz2`.
 * Avviare **ASGraph** passandogli l'output di **DataLoader**, vettore per vettore.
 * Una volta finito di costruire il grafo, avviare **Solver** passandogli i due ASN richiesti in input.
-* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, il peso del cammino minimax, limite inferiore del numero di cammini minimax, numero esatto di cammini minimax di lunghezza minima, sequenza di nodi di uno dei cammini ottimali).
+* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, distribuzione della frequenza degli archi, il peso del cammino minimax ottimale, lower bound del numero di cammini minimax totali, il numero esatto dei cammini minimax con lunghezza minima, la sequenza effettiva dei nodi di uno dei cammini ottimali).
 * Calcolare i tempi di esecuzione di ogni modulo e di tutto il processo.
 * Fornire i dati all'utente tramite l'interfaccia descritta nella sezione 4.3.
 * Gestire gli errori provenienti dagli altri moduli presentandoli all'utente.
 
 ### 4.5 Strutture dati, librerie e algoritmi necessari:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
+* Libreria `random` per estrarre in modo statisticamente uniforme gli indici da passare al **Solver** durante i test automatizzati.
+* Libreria `fstream` per generare e scrivere i risultati nei file `.csv`
+* Librerie `iostream` e `limits` per la gestione sicura dell'input da tastiera: permettono di utilizzare `std::cin.clear()` e `std::cin.ignore()` per resettare lo stato di errore e svuotare il buffer quando l'utente inserisce tipi di dato sbalgliati (es. lettere al posto di numeri), prevenendo loop infiniti del terminale.
+* Variabili `std::string` per catturare l'input da tastiera e struct/vettori di supporto temporanei per immagazzinare i risultati delle esecuzioni in batch prima di scriverli su file.
 
 ### 4.6 Complessità attesa:
 La complessità di **General** dipende esclusivamente da cosa l'utente decide di chiamare:
@@ -465,7 +474,7 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `computeStats()`: ispeziona graph_ e la sua componente connessa massimale per calcolare e restituire un'istanza di NetworkStats popolata con tutte le statistiche strutturali della rete.
 
-- `exportStats(prefix)`: esporta su disco lo stato del grafo e della sessione creando 4 file a partire dal prefisso fornito (<prefisso>_summary.txt, <prefisso>_graph.txt, <prefisso>_queries.txt, <prefisso>_timings.txt). Verifica preliminarmente che il grafo non sia vuoto e che il prefisso sia valido, scrive ciascun file controllando lo stato degli stream di output per intercettare eventuali errori di I/O e restituisce il corrispondente ExportResult.   
+- `exportStats(prefix)`: esporta su disco lo stato del grafo e della sessione creando 4 file a partire dal prefisso fornito (<prefisso>_summary.txt, <prefisso>_graph.txt, <prefisso>_queries.txt, <prefisso>_timings.txt). Verifica preliminarmente che il grafo non sia vuoto e che il prefisso sia valido, scrive ciascun file controllando lo stato degli stream di output per intercettare eventuali errori di I/O e restituisce il corrispondente ExportResult. 
 
 ### (c) Stato Interno
 

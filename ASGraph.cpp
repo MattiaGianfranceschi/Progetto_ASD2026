@@ -53,14 +53,20 @@ void ASGraph::addEdgeOccurrence(NodeId u, NodeId v){
         adj_[hi].push_back(Edge{lo, 1});
         edgeSlots_.emplace(key, slots);
         ++numEdges_;
+        ++weightCounts_[1];
         return;
     }
 
     Weight& weightLow = adj_[lo][it->second.posInLow].weight;
     Weight& weightHigh = adj_[hi][it->second.posInHigh].weight;
     if (weightLow < kMaxWeight) {  // saturazione: i due contatori restano uguali
+        const Weight oldWeight = weightLow;
         ++weightLow;
         ++weightHigh;
+
+        const auto old = weightCounts_.find(oldWeight);
+        if (--old->second == 0) weightCounts_.erase(old);
+        ++weightCounts_[oldWeight + 1];
     }
 
 }
@@ -179,4 +185,8 @@ bool ASGraph::inLargestComponent(NodeId id) const {
     if (id >= adj_.size()) throw std::out_of_range("ASGraph: nodo inesistente");
     if (!cacheValid_) computeLargestComponent();
     return inLargest_[id] != 0;
+}
+
+std::map<Weight, std::size_t> ASGraph::edgeWeightDistribution() const {
+    return std::map<Weight, std::size_t>(weightCounts_.begin(), weightCounts_.end());
 }

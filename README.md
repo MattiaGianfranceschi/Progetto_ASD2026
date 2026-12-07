@@ -141,6 +141,8 @@ Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve f
 
 - `inLargestComponent`: prende in input un NodeId e restituisce true se l'ASN corrispondente si trova all'interno della componente massimale.
 
+- `edgeWeightDistribution`: restituisce una mappa frequenza -> numero di archi che hanno quella frequenza (ordinata per frequenza crescente; le frequenze senza archi non compaiono). Il conteggio e' calcolato e conservato dal grafo, aggiornato a ogni inserimento: la chiamata non scorre il grafo, costa O(D log D) con D = valori distinti di frequenza.
+
 - `findNode`: prende in input un ASN e un NodeID, cerca l'indice dell'ASN, ritorna false se l'ASN non e' nel grafo.
 
 - `asnOf`: prende in input un NodeId e resituisce l'ASN corrispondente.
@@ -415,7 +417,6 @@ Il modulo deve:
 ### 4.5 Strutture dati, librerie e algoritmi necessari:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
 * Libreria `random` per estrarre in modo statisticamente uniforme gli indici da passare al **Solver** durante i test automatizzati.
-* Libreria `fstream` per generare e scrivere i risultati nei file `.csv`
 * Librerie `iostream` e `limits` per la gestione sicura dell'input da tastiera: permettono di utilizzare `std::cin.clear()` e `std::cin.ignore()` per resettare lo stato di errore e svuotare il buffer quando l'utente inserisce tipi di dato sbalgliati (es. lettere al posto di numeri), prevenendo loop infiniti del terminale.
 * Variabili `std::string` per catturare l'input da tastiera e struct/vettori di supporto temporanei per immagazzinare i risultati delle esecuzioni in batch prima di scriverli su file.
 

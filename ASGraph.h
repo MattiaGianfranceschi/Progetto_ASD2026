@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <map>
 
 using NodeId = std::uint32_t; // Indice interno di un nodo. Gli ASN vengono rimappati in interi consecutivi da 0 a n-1, dove n è il numero di ASN
 
@@ -40,6 +41,8 @@ public:
 
     bool inLargestComponent(NodeId id) const; // true se il nodo appartiene alla componente connessa massimale. Lancia std::out_of_range se il nodo non esiste.
 
+    std::map<Weight, std::size_t> edgeWeightDistribution() const;
+
     bool findNode(ASN asn, NodeId& id) const;
 
     ASN asnOf(NodeId id) const; // Indice interno --> ASN
@@ -65,6 +68,7 @@ private:
     std::vector<ASN> idToAsn_;  
     std::vector<std::vector<Edge>> adj_;
     std::unordered_map<std::uint64_t, EdgeSlots> edgeSlots_;
+    std::unordered_map<Weight, std::size_t> weightCounts_;  // frequenza -> numero di archi
 
     std::size_t numEdges_ = 0;
     std::size_t pathsAdded_ = 0;

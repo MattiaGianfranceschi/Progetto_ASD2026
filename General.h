@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <vector>
 #include <random>
+#include <map>
 
 struct LoadRecord {
     bool ok = false;
@@ -67,6 +68,7 @@ struct NetworkStats {
     std::size_t largestComponentSize = 0;   // nodi della componente massimale
     std::size_t largestComponentEdges = 0;
     Weight largestComponentWeight = 0;      // somma delle frequenze dei suoi archi
+    std::map<Weight, std::size_t> edgeWeightDistribution;  // frequenza -> numero di archi
 };
 
 class General {

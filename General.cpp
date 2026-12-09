@@ -258,6 +258,7 @@ const NetworkStats& General::computeStats() {
         s.largestComponentSize = c.nodes.size();
         s.largestComponentEdges = c.edgeCount;
         s.largestComponentWeight = c.totalWeight;
+        s.edgeWeightDistribution = graph_.edgeWeightDistribution();
     }
     stats_ = std::move(s);
     statsValid_ = true;
@@ -448,6 +449,26 @@ ExportResult General::exportStats(const std::string& rawName) {
         })) {
         return res;
     }
+
+    // --- <nome>_distribution.txt: da 1 al peso massimo ---
+    if (!writeFile("_distribution.txt", [&](std::ostream& f) {
+            const std::map<Weight, std::size_t>& dist = s.edgeWeightDistribution;
+            if (dist.empty()) return;
+            const Weight maxWeight = dist.rbegin()->first;
+            auto it = dist.begin();
+            for (Weight n = 1;; ++n) {
+                std::size_t count = 0;
+                if (it != dist.end() && it->first == n) {
+                    count = it->second;
+                    ++it;
+                }
+                f << n << " | " << count << "\n";
+                if (n == maxWeight) break;
+            }
+        })) {
+        return res;
+    }
+
 
     // --- <nome>_queries.txt ---
     if (!writeFile("_queries.txt", [&](std::ostream& f) {

@@ -33,7 +33,7 @@ Ciascuna di queste operazioni dovrà essere svolta riga per riga per evitare pro
 * Librerie `string` e `sstream` per il parsing.
 
 ### 1.5 Complessità attesa:
-Il tempo richiesto dovrebbe essere lineare rispetto alla dimensione del file di input.
+Il tempo richiesto deve essere lineare rispetto alla dimensione del file di input.
 
 ### 1.6 Casi limite:
 Il modulo deve restituire errore se il file in input è vuoto, o se non è presente al suo interno alcun cammino AS.
@@ -99,10 +99,10 @@ Il modulo dovrà restituire in output un Grafo, con interfaccia interrogabile da
 Il modulo deve:
 * Mappare gli ASN in input in interi consecutivi tramite tabelle hash per evitare sprechi di memoria.
 * Creare un grafo non orientato tramite liste di adiacenza, dove c'è un arco tra i nodi `ASNi` e `ASNj` se e solo se la sequenza `ASNi|ASNj` è presente nei path AS.
-* Assegnare un peso ad ogni arco presente nel grafo: l'arco `ASNi - ASNj` ha peso `x`, dove `x` è la frequenza dell'apparizione della sequenza `ASNi|ASNj` o `ASNj|ASNi` nei path AS
-* Aggiornare in maniera dinamica il grafo, dunque ad ogni inserimento di nodi è necessario aggiornare la frequenza degli archi interessati
-* Individuare la componente connessa massimale all'interno del grafo
-* Calcolare e conservare le informazioni strutturali del grafo, ovvero numero di nodi, numero di archi e il numero di archi presenti per ogni peso possibile (ovvero per ogni n intero positivo, quanti archi ASNi|ASNj ci sono con peso n).
+* Assegnare un peso ad ogni arco presente nel grafo: l'arco `ASNi - ASNj` ha peso `x`, dove `x` è la frequenza dell'apparizione della sequenza `ASNi|ASNj` o `ASNj|ASNi` nei path AS.
+* Aggiornare in maniera dinamica il grafo, dunque ad ogni inserimento di nodi è necessario aggiornare la frequenza degli archi interessati.
+* Individuare la componente connessa massimale all'interno del grafo.
+* Calcolare e conservare le informazioni strutturali del grafo, ovvero numero di nodi, numero di archi e il numero di archi presenti per ogni peso possibile (ovvero per ogni `n` intero positivo, quanti archi `ASNi|ASNj` ci sono con peso `n`).
 
 ### 2.4 Strutture dati, librerie e algoritmi necessari:
 * Tabella hash per la mappatura degli ASN.
@@ -111,10 +111,10 @@ Il modulo deve:
 * Ricerca *BFS* per l'individuazione della componente connessa massimale.
 
 ### 2.5 Complessità attesa:
-Il tempo richiesto per la costruzione del grafo dovrebbe essere lineare rispetto alla dimensione dei vettori di input. Il tempo richiesto per la ricerca della componente connessa massimale dovrebbe essere $O(V+E)$, dove $V$ è il numero di nodi ed $E$ il numero di archi del grafo. 
+Il tempo richiesto per la costruzione del grafo deve essere lineare rispetto alla dimensione dei vettori di input. Il tempo richiesto per la ricerca della componente connessa massimale deve essere $O(V+E)$, dove $V$ è il numero di nodi ed $E$ il numero di archi del grafo. 
 
 ### 2.6 Casi limite:
-Il modulo deve gestire i casi limite come: input non accettabili, input vuoto, input vettore singolo (nodo senza archi), frequenza degli archi troppo elevata (*overflow*, usare interi a 64 bit).Nel caso di componenti connesse massimali non uniche selezionare la componente connessa la cui somma dei pesi degli archi è maggiore ed a ulteriore parità di nodi e di somma dei pesi, si seleziona la componente che contiene il nodo con l'ASN originale numericamente più basso.
+Il modulo deve gestire i casi limite come: input non accettabili, input vuoto, input vettore singolo (nodo senza archi), frequenza degli archi troppo elevata (*overflow*, usare interi a 64 bit). Nel caso di componenti connesse massimali non uniche selezionare la componente connessa la cui somma dei pesi degli archi è maggiore ed a ulteriore parità di nodi e di somma dei pesi, si seleziona la componente che contiene il nodo con l'ASN originale numericamente più basso.
 
 ### 2.7 Interazione con gli altri moduli:
 Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve fornire le informazioni strutturali del grafo a **General**. Inoltre deve fornire l'accesso a tutte le informazione del grafo al modulo **Solver**.
@@ -133,7 +133,7 @@ Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve f
 
 ### (b) Interfaccia pubblica
 
-- `addPath`: prende in input un ASPath fornito da DataLoader, aggiunge il path al grafo. Per ogni ASN crea il nodo (se non è già presente) e registra l'arco Edge (se ammissibile)
+- `addPath`: prende in input un ASPath fornito da DataLoader, aggiunge il path al grafo. Per ogni ASN crea il nodo (se non è già presente) e registra l'arco Edge (se ammissibile).
 
 - `numNodes`, `numEdges`, `pathsAdded`, `pathsRejected`: contatori rispettivamente di numero di nodi nel grafo, numero di archi nel grafo, paths aggiunte e paths rifiutate.
 
@@ -141,41 +141,41 @@ Il modulo riceve in input vettori provenienti dal modulo **DataLoader** e deve f
 
 - `inLargestComponent`: prende in input un NodeId e restituisce true se l'ASN corrispondente si trova all'interno della componente massimale.
 
-- `edgeWeightDistribution`: restituisce una mappa frequenza -> numero di archi che hanno quella frequenza (ordinata per frequenza crescente; le frequenze senza archi non compaiono). Il conteggio e' calcolato e conservato dal grafo, aggiornato a ogni inserimento: la chiamata non scorre il grafo, costa O(D log D) con D = valori distinti di frequenza.
+- `edgeWeightDistribution`: restituisce una mappa `frequenza -> numero di archi che hanno quella frequenza` (ordinata per frequenza crescente; le frequenze senza archi non compaiono). Il conteggio e' calcolato e conservato dal grafo, aggiornato a ogni inserimento: la chiamata non scorre il grafo, costa $O(D log D)$ con $D$ = valori distinti di frequenza.
 
-- `findNode`: prende in input un ASN e un NodeID, cerca l'indice dell'ASN, ritorna false se l'ASN non e' nel grafo.
+- `findNode`: prende in input un `ASN` e un `NodeID`, cerca l'indice dell'`ASN`, ritorna `false` se l'`ASN` non e' nel grafo.
 
-- `asnOf`: prende in input un NodeId e resituisce l'ASN corrispondente.
+- `asnOf`: prende in input un `NodeId` e resituisce l'`ASN` corrispondente.
 
-- `neighbors`: prende in input un NodeId, restituisce un vettore di Edge al cui interno si trovano tutti i vicini del NodeId all'interno del grafo.
+- `neighbors`: prende in input un `NodeId`, restituisce un vettore di `Edge` al cui interno si trovano tutti i vicini del `NodeId` all'interno del grafo.
 
-- `degree`: prende in input un NodeId, restituisce la lunghezza del vettore `neighbors` corrispondente.
+- `degree`: prende in input un `NodeId`, restituisce la lunghezza del vettore `neighbors` corrispondente.
 
-- `edgeWeight`: prende in input due NodeId u e v e restituisce il peso dell'arco u-v se esiste.
+- `edgeWeight`: prende in input due `NodeId` `u` e `v` e restituisce il peso dell'arco `u-v` se esiste.
 
 ### (c) Stato interno
 
-- `asnToId_`: tabella hash: da ASN a NodeId, si ha una corrispondenza biunivoca.
+- `asnToId_`: tabella hash: da `ASN` a `NodeId`, si ha una corrispondenza biunivoca.
 
-- `idToAsn_`: tabella che associa ad ogni NodeId l'ASN corrispondente.
+- `idToAsn_`: tabella che associa ad ogni `NodeId` l'`ASN` corrispondente.
 
-- `adj_`: vettore di liste di adiacenza, una lista di Edge per ogni nodo.
+- `adj_`: vettore di liste di adiacenza, una lista di `Edge` per ogni nodo.
 
 - `largest_`: la componente massimale.
 
-- `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in O(1) invece di scorrere la lista. Contiene `posInLow` (posizione in `adj_[estremo con indice minore]`) e `posInHigh` (posizione in `adj_[estremo con indice maggiore]`).
+- `EdgeSlots`: struttura che indica la posizione dell'arco nelle liste di adiacenza dei suoi due estremi, serve ad aggiornare la frequenza in $O(1)$ invece di scorrere la lista. Contiene `posInLow` (posizione in `adj_[estremo con indice minore]`) e `posInHigh` (posizione in `adj_[estremo con indice maggiore]`).
 
-- `edgeSlots_`: tabella hash. Abbina ogni arco al corrispettivo `EdgeSlots`. Ogni arco u-v viene identificato con un intero a 64 bit, dove nei primi 32 viene messo il NodeId minore tra u e v, e nei secondi 32 viene messo quello rimanente. Si associa dunque ad ogni intero a 64 bit rappresentate un arco la corrispettiva struttura `EdgeSlots` che individua la posizione dell'arco nella lista di adiacenza di u e in quella di v. 
+- `edgeSlots_`: tabella hash. Abbina ogni arco al corrispettivo `EdgeSlots`. Ogni arco `u-v` viene identificato con un intero a 64 bit, dove nei primi 32 viene messo il `NodeId` minore tra `u` e `v`, e nei secondi 32 viene messo quello rimanente. Si associa dunque ad ogni intero a 64 bit rappresentate un arco la corrispettiva struttura `EdgeSlots` che individua la posizione dell'arco nella lista di adiacenza di `u` e in quella di `v`. 
 
-- `inLargest_`: vettore. Per ogni NodeId: 1 se appartiene a largest, 0 altrimenti.
+- `inLargest_`: vettore. Per ogni `NodeId`: 1 se appartiene a `largest`, 0 altrimenti.
 
 ### (c) Funzioni interne
 
 - `getOrCreateNode`: prende in input un ASN, lo trasforma nel suo indice e lo inserisce nella tabella hash `asnToId`, `idToAsn` e in `adj_`, inizializzando una lista vuota.
 
-- `addEdgeOccurrence`: prende in input due nodi u e v. Nel caso in cui l'arco u-v non sia presente nella lista di adiacenza, lo aggiunge con frequenza 1, memorizzando la posizione in `edgeSlots_` e incrementando il contatore degl numero di archi. Nel caso in cui l'arco è già presente (lo controlliamo tramite edgeSlots_ con tempo O(1)), aggiorna la frequenza di entrambi gli archi (sempre con costo costante).
+- `addEdgeOccurrence`: prende in input due nodi `u` e `v`. Nel caso in cui l'arco `u-v` non sia presente nella lista di adiacenza, lo aggiunge con frequenza 1, memorizzando la posizione in `edgeSlots_` e incrementando il contatore degl numero di archi. Nel caso in cui l'arco è già presente (lo controlliamo tramite `edgeSlots_` con tempo $O(1)$), aggiorna la frequenza di entrambi gli archi (sempre con costo costante).
 
-- `computeLargestComponent`: tramite una BFS iterativa fatta partire dai nodi non ancora visitati, esplora ogni componente connessa. Il vettore `nodes` fa da coda della BFS e, alla fine, anche da elenco dei nodi della componente. È iterativa, e non ricorsiva, per non rischiare un overflow dello stack su componenti molto grandi. Ogni arco viene contato una sola volta: quando si accede dall'estremo con indice minore. Vince la componente con più nodi, a parità quella con la somma dei pesi maggiore, a parità si seleziona la prima individuata. Marca con 1 in `inLargest_` tutti i nodi che gli appartengono. Le informazioni riguardanti la componente connessa massimale rimangono valide fino a che il grafo non subisce modifiche, per questo viene aggiunta `cacheValid_`, che è true se il grafo è aggiornato e la componente massimale valida, false altrimenti. In questo ultimo caso prima di ricavare informazione riguardanti la componente massimale sarà necessario ricalcolarla con `computeLargestComponent`. Questo fa sì che il calcolo non debba essere svolto ogni volta che si acceda a dati sulla componente massimale.
+- `computeLargestComponent`: tramite una BFS iterativa fatta partire dai nodi non ancora visitati, esplora ogni componente connessa. Il vettore `nodes` fa da coda della BFS e, alla fine, anche da elenco dei nodi della componente. È iterativa, e non ricorsiva, per non rischiare un overflow dello stack su componenti molto grandi. Ogni arco viene contato una sola volta: quando si accede dall'estremo con indice minore. Vince la componente con più nodi, a parità quella con la somma dei pesi maggiore, a parità si selezione quello con `ASN` originale più basso. Marca con 1 in `inLargest_` tutti i nodi che gli appartengono. Le informazioni riguardanti la componente connessa massimale rimangono valide fino a che il grafo non subisce modifiche, per questo viene aggiunta `cacheValid_`, che è true se il grafo è aggiornato e la componente massimale valida, false altrimenti. In questo ultimo caso prima di ricavare informazione riguardanti la componente massimale sarà necessario ricalcolarla con `computeLargestComponent`. Questo fa sì che il calcolo non debba essere svolto ogni volta che si acceda a dati sulla componente massimale.
 
 ## 3. Modulo di risoluzione (Solver)
 
@@ -197,7 +197,7 @@ Il modulo deve:
 * Contare il numero di cammini tra `ASNi` e `ASNj` che hanno tale costo (questo va fatto parallelamente alla ricerca del cammino ottimale).
 
 ### - Approfondimento sul conteggio di cammini ottimali:
-Nel conteggio si presenta un problema dovuto alla complessità attesa: contare il numero esatto di cammini ottimali parallelamente alla ricerca in tempo lineare è impossibile e invece implementare un conteggio separato alla ricerca prevederebbe tempo esponenziale, se non fattoriale. L'algoritmo descritto nella specifica non conta TUTTI i cammini di costo minimo, ma rappresenta un limite inferiore. I motivi sono due:
+Nel conteggio si presenta un problema dovuto alla complessità attesa: contare il numero esatto di cammini ottimali parallelamente alla ricerca in tempo polinomiale è impossibile e invece implementare un conteggio separato alla ricerca prevederebbe tempo esponenziale, se non fattoriale. L'algoritmo descritto nella specifica non conta TUTTI i cammini di costo minimo, ma rappresenta un limite inferiore. I motivi sono due:
 
 * Prefissi non ottimali: con il massimo (*Dijkstra* modificato), a differenza della somma (*Dijkstra* classico), un cammino ottimale può avere prefissi non ottimali, perché l'arco più pesante "copre" i pesi precedenti. Esempio: archi `1-2 (1), 1-3 (2), 2-4 (3), 3-4 (4), 4-5 (10)`. I cammini `1-2-4-5` e `1-3-4-5` pesano entrambi 10, ma il secondo non viene contato.
 
@@ -227,22 +227,22 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 
 ### (a) Tipi di dato ed eccezioni
 
-- `SolveStatus`: un'enumerazione che codifica i cinque possibili esiti di una ricerca di cammino minimax. `Ok`: cammino trovato con successo; `NoPath`: gli ASN esistono nel grafo, ma appartengono a componenti connesse diverse; `InvalidASN`: almeno uno dei due ASN è 0; `EmptyGraph`: il grafo è vuoto; `NodeNotFound`: almeno uno dei due ASN non è presente nel grafo.
+- `SolveStatus`: un'enumerazione che codifica i cinque possibili esiti di una ricerca di cammino minimax. `Ok`: cammino trovato con successo; `NoPath`: gli `ASN` esistono nel grafo, ma appartengono a componenti connesse diverse; `InvalidASN`: almeno uno dei due `ASN` è 0; `EmptyGraph`: il grafo è vuoto; `NodeNotFound`: almeno uno dei due `ASN` non è presente nel grafo.
 
 - `CountVersion`: un'enumerazione che indica il tipo di conteggio da calcolare: `Classic`, `MinLength`, `Both`.
 
 - `MinimaxResult`: struttura che rappresenta l'esito di una ricerca minimax tra due ASN.
     - `Status`: stato della ricerca.
-    - `source` e `target`: i due ASN su cui è stata condotta la ricerca.
+    - `source` e `target`: i due `ASN` su cui è stata condotta la ricerca.
     - `weight`: peso del cammino minimax trovato.
-    - `path`: vettore di ASN che rappresenta la sequenza di ASN di uno dei cammini minimax trovati.
+    - `path`: vettore di `ASN` che rappresenta la sequenza di `ASN` di uno dei cammini minimax trovati.
     - `nodesSettled`: nodi estratti dalla coda.
     - `edgesExamined`: archi esaminati.
     - `classicCount`: numero di cammini minimax contati durante la ricerca.
     - `classicComputed`: true se il conteggio è stato completato.
-    - `classicCountSaturated`: true se il conteggio ha superato 2^64-1. In tal caso classicCount vale 2^64-1 ed e' solo un limite inferiore del valore calcolato.
+    - `classicCountSaturated`: true se il conteggio ha superato `2^64-1`. In tal caso classicCount vale `2^64-1` ed e' solo un limite inferiore del valore calcolato.
     - `minLengthCount`, `minLengthComputed`, `minLengthCountSaturated`: come nel caso classic.
-    - `minLengthPath`: vettore di ASN che rappresenta la sequenza di ASN di uno dei cammini minimax con lunghezza minima trovati.
+    - `minLengthPath`: vettore di `ASN` che rappresenta la sequenza di `ASN` di uno dei cammini minimax con lunghezza minima trovati.
 
 - `Solver`: riferimento al grafo.
 
@@ -266,7 +266,7 @@ Il modulo deve accedere all'interfaccia di **ASGraph** per consultare il grafo e
 
 ### (d) Funzioni interne
 
-- `saturatingAdd`: somma con saturazione. Se il risultato supera il massimo, 'overflow' diventa true e il risultato resta al valore massimo.
+- `saturatingAdd`: somma con saturazione. Se il risultato supera il massimo, `overflow` diventa true e il risultato resta al valore massimo.
 
 - `countMinLength`: funzione che calcola il numero di cammini minimax di lunghezza minima. Per farlo utilizza una ricerca BFS sul sottografo formato dagli archi di peso minore o uguale al peso minimax `W` trovato da solve. Questo funziona perchè nessun cammino può costare meno di `W`, quindi un cammino che usa solo archi di peso minore o uguale a `W` pesa esattamente `W`. Dunque i cammini ottimi sono tutti e soli i cammini presenti nel sottografo considerato. Il funzionamento è il seguente: quando un nodo nuovo `v` viene incontrato a partire da un parente `u`, si copia il contatore di cammini ottimali di `u` in `v`. Se `v` era gia stato trovato da un nodo allo stesso livello di `u` si aumenta il contatore di `v`. Se `v` era già stato trovato da un nodo ad un livello minore di `u`, allora l'arco `u-v` viene ignorato, in quanto passando di lì la lunghezza aumenterebbe. Se il peso dell'arco `u-v` è maggiore strettamente di `W`, l'arco viene ignorato. Alla fine, `count[target]` conterrà il numero di cammini minimax di lunghezza minima trovati da `source` a `target`. 
 
@@ -284,7 +284,7 @@ Si occupa di coordinare i moduli, raccogliere dati e tempistiche e di fornire al
 ### 4.2 Input:
 Il modulo deve ricevere in input:
 * uno o potenzialmente più file `.bz2` dei path AS.
-* una o potenzialmente più coppie di ASN dei nodi su cui svolgere l'analisi.
+* una o potenzialmente più coppie di `ASN` dei nodi su cui svolgere l'analisi.
 
 ### 4.3 Output:
 Il modulo dovrà restituire in output un'interfaccia di accesso ai dati dell'analisi sperimentale. In particolare, l'interfaccia da linea di comando dovrà essere così composta:
@@ -293,13 +293,13 @@ Il modulo dovrà restituire in output un'interfaccia di accesso ai dati dell'ana
 
 Dataset indicato: *nome file dataset* \
 Caricamento completato: *nome file dataset, se il caricamento è andato a buon fine* \
-Cammini letti: *n cammini letti* (righe scartate: *n righe scartate*)
+Cammini letti: ... (righe scartate: ...)
 
 \- Analisi Strutturale del grafo -
 
-Numero nodi: *numero nodi* \
-Numero archi: *numero archi* \
-Tempi: DataLoader: *tempo di esecuzione*, ASGraph: *tempo di esecuzione*, totale: *tempo di esecuzione*
+Numero nodi: ... \
+Numero archi: ... \
+Tempi: DataLoader: ..., ASGraph: ..., totale: ...
 
 \- Menu di scelta -
 
@@ -312,8 +312,8 @@ Tempi: DataLoader: *tempo di esecuzione*, ASGraph: *tempo di esecuzione*, totale
 In particolare:
 * l'opzione 1. dovrà a sua volta proporre le opzioni:
 
-    1) Inserimento manuale degli ASN
-    2) Inserimento randomico degli ASN (dalla componente connessa massimale)
+    1) Inserimento manuale degli `ASN`
+    2) Inserimento randomico degli `ASN` (dalla componente connessa massimale)
     0) Annulla
 
     Una volta terminata l'esecuzione dovranno essere visualizzati:
@@ -378,29 +378,29 @@ In particolare:
         Source: *ASNi* \
         Target: *ASNj* \
         Esito della query: (*positivo/errore*) \
-        Peso cammino minimax ottimale: \
-        Numero cammini minimax ottimali (limite inferiore): \
-        Numero cammini minimax ottimali più corti: \
+        Peso cammino minimax ottimale: ...\
+        Numero cammini minimax ottimali (limite inferiore): ...\
+        Numero cammini minimax ottimali più corti: ...\
         Path di un cammino minimax ottimale più corto: *ASNi -> ... -> ASNj*
 
         \- Batch numero *l* - (per la l-esima batch di queries)
         
-        Query eseguite: \
-        Query andate a buon fine: \
-        Seme del generatore casuale: \
-        Tempo medio per query: \
-        Tempo minimo: \
-        Tempo massimo: \
-        Tempo totale: \
-        Peso minimax medio: \
-        Lunghezza media dei cammini piu' corti:
+        Query eseguite: ...\
+        Query andate a buon fine: ...\
+        Seme del generatore casuale: ...\
+        Tempo medio per query: ...\
+        Tempo minimo: ...\
+        Tempo massimo: ...\
+        Tempo totale: ...\
+        Peso minimax medio: ...\
+        Lunghezza media dei cammini piu' corti: ...
     
     * *name*_timings.txt con struttura:
         
-        Tempo di esecuzione di DataLoader:
-        Tempo di esecuzione di ASGraph:
-        Tempo di esecuzione di Solver nella query numero *i*:
-        Tempo totale di esecuzione:
+        Tempo di esecuzione di DataLoader: ...
+        Tempo di esecuzione di ASGraph: ...
+        Tempo di esecuzione di Solver nella query numero *i*: ...
+        Tempo totale di esecuzione: ...
 
 
 ### 4.4 Funzionalità richieste:
@@ -408,8 +408,8 @@ Il modulo deve:
 * Gestire l'input: sarà necessario controllare se l'utente ha avviato il programma fornendo un file (ad esempio digitando nel terminale `./ASGraph_Solver dataset.bz2`). Se l'utente lancia il programma "a vuoto" (solo `./ASGraph_Solver`), **General** dovrà rilevare l'assenza del parametro e attivare la modalità interattiva, stampando a schermo una richiesta come: "`Nessun dataset rilevato. Inserisci il percorso del file .bz2: `", richiedendo quindi all'utente di inserire un percorso file nel quale si trova il file `.bz2`.
 * Avviare **DataLoader** passandogli il file `.bz2`.
 * Avviare **ASGraph** passandogli l'output di **DataLoader**, vettore per vettore.
-* Una volta finito di costruire il grafo, avviare **Solver** passandogli i due ASN richiesti in input.
-* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, distribuzione della frequenza degli archi, il peso del cammino minimax ottimale, lower bound del numero di cammini minimax totali, il numero esatto dei cammini minimax con lunghezza minima, la sequenza effettiva dei nodi di uno dei cammini ottimali).
+* Una volta finito di costruire il grafo, avviare **Solver** passandogli i due `ASN` richiesti in input.
+* Raccogliere tutti i dati provenienti da **ASGraph** e **Solver** (numero di nodi, numero di archi, distribuzione della frequenza degli archi, il peso del cammino minimax ottimale, limite inferiore del numero di cammini minimax totali, il numero esatto dei cammini minimax con lunghezza minima, la sequenza effettiva dei nodi di uno dei cammini ottimali).
 * Calcolare i tempi di esecuzione di ogni modulo e di tutto il processo.
 * Fornire i dati all'utente tramite l'interfaccia descritta nella sezione 4.3.
 * Gestire gli errori provenienti dagli altri moduli presentandoli all'utente.
@@ -417,20 +417,19 @@ Il modulo deve:
 ### 4.5 Strutture dati, librerie e algoritmi necessari:
 * Libreria `chrono` per calcolare i tempi di esecuzione in millisecondi/microsecondi.
 * Libreria `random` per estrarre in modo statisticamente uniforme gli indici da passare al **Solver** durante i test automatizzati.
-* Librerie `iostream` e `limits` per la gestione sicura dell'input da tastiera: permettono di utilizzare `std::cin.clear()` e `std::cin.ignore()` per resettare lo stato di errore e svuotare il buffer quando l'utente inserisce tipi di dato sbalgliati (es. lettere al posto di numeri), prevenendo loop infiniti del terminale.
-* Variabili `std::string` per catturare l'input da tastiera e struct/vettori di supporto temporanei per immagazzinare i risultati delle esecuzioni in batch prima di scriverli su file.
 
 ### 4.6 Complessità attesa:
 La complessità di **General** dipende esclusivamente da cosa l'utente decide di chiamare:
 * Gestione Menù e I/O: $O(1)$ per le operazioni di stampa e navigazione a schermo.
+* Analisi del Grafo: la complessità è dominata da quella di **ASGraph**.
 * Query Singola: la complessità è dominata da quella del **Solver**, ovvero $O((V+E)\log V)$.
 
 ### 4.7 Casi limite:
-* Input utente non valido: il modulo deve gestire l'inserimento in input di lettere invece di numeri (ripulendo il buffer di input e riproponendo la richiesta senza crashare), di ASN non accettabili o di ASN non presenti nel grafo, catturando l'errore e avvisando l'utente. Inoltre deve controllare che il file in input abbia estensione `.bz2`.
-* Estrazione casuale isolata: i nodi estratti randomicamente non devono essere "estratti a vuoto" (numeri interi generici fino a 4 miliardi), ma vincolati agli ASN validi di **ASGraph**. Inoltre, per evitare che test automatizzati massicci restituiscano sempre "`nessun cammino trovato`", la randomizzazione dovrebbe pescare solo nodi appartenenti alla componente connessa massimale.
+* Input utente non valido: il modulo deve gestire l'inserimento in input di lettere invece di numeri (ripulendo il buffer di input e riproponendo la richiesta senza crashare), di `ASN` non accettabili o di `ASN` non presenti nel grafo, catturando l'errore e avvisando l'utente. Inoltre deve controllare che il file in input abbia estensione `.bz2`.
+* Estrazione casuale isolata: i nodi estratti randomicamente non devono essere "estratti a vuoto" (numeri interi generici fino a 4 miliardi), ma vincolati agli `ASN` validi di **ASGraph**. Inoltre, per evitare che test automatizzati massicci restituiscano sempre "`nessun cammino trovato`", la randomizzazione dovrebbe pescare solo nodi appartenenti alla componente connessa massimale.
 
 ### 4.8 Interazione con gli altri moduli:
-Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggetti di **DataLoader**, **ASGraph** e **Solver**, passando gli input e output tra di loro e interrogando i metodi const in sola lettura di ogni modulo per recuperare i dati e impacchettarli nei report finali.
+Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggetti di **DataLoader**, **ASGraph** e **Solver**, passando gli input e output tra di loro e interrogando i metodi `const` in sola lettura di ogni modulo per recuperare i dati e impacchettarli nei report finali.
 
 ## Appendice 4: Dettagli di implementazione General
 
@@ -454,8 +453,7 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `run`: gestisce il flusso principale dell'applicazione. Se viene fornito un percorso iniziale lo carica subito, altrimenti lo richiede all'utente; avvia poi il menu interattivo (query minimax, riepilogo statistiche, caricamento di nuovi dataset) e restituisce un codice di uscita (0 in caso di terminazione regolare, diverso da 0 in caso di errore).
 
-- `loadDataset(filename)`: carica un file .bz2 e ne aggiunge i cammini al grafo attuale (DataLoader
--> ASGraph, un vettore alla volta). Verifica prima l'estensione del file ed esegue l'inserimento su una copia temporanea del grafo: se si verifica un errore di lettura o formato, la copia viene scartata e il grafo originale resta intatto. Al termine aggiorna il grafo, forza subito il calcolo della componente connessa massimale e registra i tempi impiegati.
+- `loadDataset(filename)`: carica un file .bz2 e ne aggiunge i cammini al grafo attuale (DataLoader -> ASGraph, un vettore alla volta). Verifica prima l'estensione del file ed esegue l'inserimento su una copia temporanea del grafo: se si verifica un errore di lettura o formato, la copia viene scartata e il grafo originale resta intatto. Al termine aggiorna il grafo, forza subito il calcolo della componente connessa massimale e registra i tempi impiegati.
 
 - `runQuery(source, target)`: esegue una ricerca di cammino minimax tra source e target tramite Solver, registra l'interrogazione nello storico e restituisce il MinimaxResult ottenuto.
 
@@ -490,6 +488,8 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 - `processNanos_`: accumulatore intero che misura il tempo totale di elaborazione (somma dei tempi di caricamento dei dataset e di esecuzione delle query) in nanosecondi.
 
 - `eof_`: flag booleano che segnala la fine dello stream di input (EOF o fallimento irreversibile in lettura).
+
+---
 
 # Test
 

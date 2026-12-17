@@ -491,4 +491,10 @@ Il modulo interagisce con tutti gli altri, istanziando e distruggendo gli oggett
 
 - `eof_`: flag booleano che segnala la fine dello stream di input (EOF o fallimento irreversibile in lettura).
 
-### (d) Funzioni interne
+# Test
+
+Una volta compilato, eseguire l'applicativo con `./ASGraph_Solver percorso/al/dataset.bz2` o `./ASGraph_Solver dataset_test.bz2` per eseguirlo sul dataset di test. Nel secondo caso i risultati attesi sono riportati nei file:
+
+- `risultati_attesi.txt`
+- `archi_attesi.txt`
+- `distribuzione_attesa.csv`

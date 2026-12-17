@@ -1,0 +1,45 @@
+DATASET: dataset_test.bz21, 19995 righe
+
+STRUTTURA DEL GRAFO
+  nodi: 601
+  archi: 2068
+  componenti connesse: 3 (dimensioni 595, 5, 1)
+  componente connessa massimale: 595 nodi, 2063 archi, frequenza totale 65561
+  valori distinti di frequenza: 202 (massima: 2384, archi con frequenza 1: 756)
+
+QUERY PRINCIPALE
+coppia scelta: AS20452 -> AS6413
+  costo minimax ottimo: 153
+  versione 1 (limite inferiore, conteggio nel rilassamento): 108 cammini
+  versione 2 (cammini minimax piu' corti, esatto): 5 cammini di 4 nodi
+  un cammino ottimo (Dijkstra): AS20452 -> AS3549 -> AS9682 -> AS1299 -> AS14434 -> AS6413
+
+ALTRE QUERY DI CONTROLLO
+controllo 1: AS18371 -> AS6629
+  costo minimax ottimo: 1
+  versione 1 (limite inferiore, conteggio nel rilassamento): 2 cammini
+  versione 2 (cammini minimax piu' corti, esatto): 20 cammini di 5 nodi
+  un cammino ottimo (Dijkstra): AS18371 -> AS701 -> AS8996 -> AS3561 -> AS11353 -> AS209 -> AS6629
+controllo 2: AS2497 -> AS3141
+  costo minimax ottimo: 34
+  versione 1 (limite inferiore, conteggio nel rilassamento): 17059 cammini
+  versione 2 (cammini minimax piu' corti, esatto): 6 cammini di 4 nodi
+  un cammino ottimo (Dijkstra): AS2497 -> AS6830 -> AS18511 -> AS3141
+controllo 3: AS15072 -> AS28819
+  costo minimax ottimo: 122
+  versione 1 (limite inferiore, conteggio nel rilassamento): 45647 cammini
+  versione 2 (cammini minimax piu' corti, esatto): 4 cammini di 4 nodi
+  un cammino ottimo (Dijkstra): AS15072 -> AS9639 -> AS3549 -> AS11353 -> AS701 -> AS28819
+
+CASI LIMITE
+  AS20452 -> AS64500: nessun percorso (componenti connesse diverse)
+  AS6413 -> AS6413: costo 0, 1 cammino (stesso nodo)
+  AS64999: nodo isolato (nessun arco); AS64500-AS64504: componente di 5 nodi separata
+
+TUTTI I CAMMINI MINIMAX PIU' CORTI DELLA QUERY PRINCIPALE (versione 2: 5 cammini di 4 nodi)
+  AS20452 -> AS1239 -> AS14434 -> AS6413
+  AS20452 -> AS3549 -> AS14434 -> AS6413
+  AS20452 -> AS3561 -> AS14434 -> AS6413
+  AS20452 -> AS6830 -> AS14434 -> AS6413
+  AS20452 -> AS7018 -> AS14434 -> AS6413
+  (il tracciato 'piu' corto' stampato dal programma deve essere uno di questi)
